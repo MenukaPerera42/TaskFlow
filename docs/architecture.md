@@ -678,6 +678,37 @@ The following details will be finalized in the next design stages:
 - Environment variable configuration.
 - Detailed Git workflow.
 
+## Frontend UI Plan
+
+The application will have a simple, clean, and responsive interface.
+
+### Pages
+
+- Login page
+- Registration page
+- Personal task dashboard
+
+### Main Components
+
+- Navigation and logout
+- Task list
+- Task details
+- Create and edit task form
+- Delete confirmation
+- Status and priority labels
+- Loading, empty, and error states
+- Success and error messages
+
+### Design Approach
+
+The interface will use a minimalist light theme with
+simple navigation, clear typography, and consistent spacing.
+
+The frontend will follow Clean Architecture and communicate
+with the NestJS backend through REST APIs.
+
+The layout will support desktop and mobile devices.
+
 ## 21. Conclusion
 
 This architecture provides a structured foundation for the TaskFlow application.
