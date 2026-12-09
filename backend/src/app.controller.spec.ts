@@ -1,17 +1,33 @@
-import { Test, TestingModule } from '@nestjs/testing';
+import { Test, type TestingModule } from '@nestjs/testing';
+import { describe, beforeEach, afterEach, it, expect, vi } from 'vitest';
+
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
+import { VerifyAccessTokenUseCase } from './modules/auth/application/verify-access-token.use-case.js';
 
 describe('AppController', () => {
   let appController: AppController;
+  let module: TestingModule;
 
   beforeEach(async () => {
-    const app: TestingModule = await Test.createTestingModule({
+    module = await Test.createTestingModule({
       controllers: [AppController],
-      providers: [AppService],
+      providers: [
+        AppService,
+        {
+          provide: VerifyAccessTokenUseCase,
+          useValue: {
+            execute: vi.fn().mockResolvedValue(null),
+          },
+        },
+      ],
     }).compile();
 
-    appController = app.get<AppController>(AppController);
+    appController = module.get<AppController>(AppController);
+  });
+
+  afterEach(async () => {
+    await module.close();
   });
 
   describe('root', () => {
