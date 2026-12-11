@@ -6,12 +6,24 @@ import type { Task } from '../../domain/task.entity';
 import type { CreateTaskInput } from '../../domain/task-repository.port';
 
 import { TaskStatus } from '../../domain/task-status';
+import { filterTasks } from '../../application/utils/filter-tasks';
 
 import { useTasks } from '../hooks/use-tasks';
 
 import { TaskForm } from './task-form';
 import { TaskCard } from './task-card';
 import { TaskDetails } from './task-details';
+
+import {
+  TaskFilters,
+  type TaskFilterValues,
+} from './task-filters';
+
+const defaultFilters: TaskFilterValues = {
+  search: '',
+  status: 'ALL',
+  priority: 'ALL',
+};
 
 export function TaskDashboard() {
   const {
@@ -28,6 +40,9 @@ export function TaskDashboard() {
     clearMessages,
   } = useTasks();
 
+  const [filters, setFilters] =
+    useState<TaskFilterValues>(defaultFilters);
+
   const [showForm, setShowForm] = useState(false);
 
   const [editingTask, setEditingTask] =
@@ -42,6 +57,8 @@ export function TaskDashboard() {
   const [isViewing, setIsViewing] = useState(false);
 
   const busy = isLoading || isSubmitting || isViewing;
+
+  const filteredTasks = filterTasks(tasks, filters);
 
   const totalTasks = tasks.length;
 
@@ -290,6 +307,14 @@ export function TaskDashboard() {
         </p>
       )}
 
+      {!isLoading && tasks.length > 0 && (
+        <TaskFilters
+          filters={filters}
+          onChange={setFilters}
+          onReset={() => setFilters(defaultFilters)}
+        />
+      )}
+
       {isLoading ? (
         <div
           role="status"
@@ -323,20 +348,48 @@ export function TaskDashboard() {
           </button>
         </div>
       ) : (
-        <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
-          {tasks.map((task) => (
-            <TaskCard
-              key={task.id}
-              task={task}
-              disabled={busy || showForm || !!deletingTask}
-              onView={(task) => void handleView(task)}
-              onEdit={handleEdit}
-              onDelete={handleDelete}
-              onStatusChange={(id, status) =>
-                void handleStatusChange(id, status)
-              }
-            />
-          ))}
+        <div className="space-y-4">
+          <p className="text-sm text-gray-500">
+            Showing {filteredTasks.length} of {totalTasks} tasks
+          </p>
+
+          {filteredTasks.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-gray-300 bg-white p-12 text-center">
+              <h3 className="text-lg font-semibold text-gray-900">
+                No matching tasks
+              </h3>
+
+              <p className="mt-2 text-sm text-gray-500">
+                Try changing your search or filter options.
+              </p>
+
+              <button
+                type="button"
+                onClick={() => setFilters(defaultFilters)}
+                className="mt-5 rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium hover:bg-gray-50"
+              >
+                Clear filters
+              </button>
+            </div>
+          ) : (
+            <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+              {filteredTasks.map((task) => (
+                <TaskCard
+                  key={task.id}
+                  task={task}
+                  disabled={
+                    busy || showForm || !!deletingTask
+                  }
+                  onView={(task) => void handleView(task)}
+                  onEdit={handleEdit}
+                  onDelete={handleDelete}
+                  onStatusChange={(id, status) =>
+                    void handleStatusChange(id, status)
+                  }
+                />
+              ))}
+            </div>
+          )}
         </div>
       )}
     </div>

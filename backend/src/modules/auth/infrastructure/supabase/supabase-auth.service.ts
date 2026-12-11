@@ -1,9 +1,15 @@
 import {
   Injectable,
+  Logger,
   ServiceUnavailableException,
 } from '@nestjs/common';
+
 import { ConfigService } from '@nestjs/config';
-import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+
+import {
+  createClient,
+  type SupabaseClient,
+} from '@supabase/supabase-js';
 
 import type { AuthenticatedUser } from '../../domain/authenticated-user.js';
 import type { TokenVerifier } from '../../domain/token-verifier.port.js';
@@ -12,10 +18,16 @@ import type { TokenVerifier } from '../../domain/token-verifier.port.js';
 export class SupabaseAuthService implements TokenVerifier {
   private readonly supabase: SupabaseClient;
 
+  private readonly logger = new Logger(
+    SupabaseAuthService.name,
+  );
+
   constructor(configService: ConfigService) {
     this.supabase = createClient(
       configService.getOrThrow<string>('SUPABASE_URL'),
-      configService.getOrThrow<string>('SUPABASE_PUBLISHABLE_KEY'),
+      configService.getOrThrow<string>(
+        'SUPABASE_PUBLISHABLE_KEY',
+      ),
       {
         auth: {
           autoRefreshToken: false,
@@ -26,11 +38,33 @@ export class SupabaseAuthService implements TokenVerifier {
     );
   }
 
-  async verify(token: string): Promise<AuthenticatedUser | null> {
-    const { data, error } = await this.supabase.auth.getUser(token);
+  async verify(
+    token: string,
+  ): Promise<AuthenticatedUser | null> {
+    if (!token.trim()) {
+      return null;
+    }
+
+    const { data, error } =
+      await this.supabase.auth.getUser(token);
 
     if (error) {
-      if (error.status === 401 || error.status === 403) {
+      this.logger.warn(
+        `Authentication verification failed: status=${error.status ?? 'unknown'}, code=${error.code ?? 'unknown'}`,
+      );
+
+      const invalidTokenCodes = [
+        'bad_jwt',
+        'session_not_found',
+        'session_expired',
+        'user_not_found',
+      ];
+
+      if (
+        error.status === 401 ||
+        error.status === 403 ||
+        invalidTokenCodes.includes(error.code ?? '')
+      ) {
         return null;
       }
 
