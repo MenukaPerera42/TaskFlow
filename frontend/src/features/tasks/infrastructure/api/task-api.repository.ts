@@ -12,6 +12,10 @@ interface ApiResponse<T> {
   success?: boolean;
   message?: string | string[];
   data?: T;
+  error?: {
+    code: string;
+    details?: string[];
+  };
 }
 
 export class TaskApiRepository implements TaskRepository {
@@ -38,29 +42,68 @@ export class TaskApiRepository implements TaskRepository {
       throw new Error('Please sign in again.');
     }
 
-    const response = await fetch(`${this.baseUrl}${path}`, {
-      method,
+    let response: Response;
 
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${session.access_token}`,
-      },
+    try {
+      response = await fetch(
+        `${this.baseUrl.replace(/\/+$/, '')}${path}`,
+        {
+          method,
 
-      cache: 'no-store',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${session.access_token}`,
+          },
 
-      ...(body !== undefined && {
-        body: JSON.stringify(body),
-      }),
-    });
+          cache: 'no-store',
 
-    const result: ApiResponse<T> = await response.json();
+          ...(body !== undefined && {
+            body: JSON.stringify(body),
+          }),
+        },
+      );
+    } catch {
+      throw new Error(
+        'Unable to connect to the server. Please try again.',
+      );
+    }
+
+    let result: ApiResponse<T>;
+
+    try {
+      result = await response.json();
+    } catch {
+      throw new Error(
+        'The server returned an invalid response.',
+      );
+    }
 
     if (!response.ok || result.success !== true) {
+      if (response.status === 401) {
+        throw new Error(
+          'Your session is invalid or expired. Please sign in again.',
+        );
+      }
+
+      if (response.status >= 500) {
+        throw new Error(
+          'The server is temporarily unavailable. Please try again.',
+        );
+      }
+
+      const details = result.error?.details;
+
+      if (details && details.length > 0) {
+        throw new Error(details.join(', '));
+      }
+
       const message = Array.isArray(result.message)
         ? result.message.join(', ')
         : result.message;
 
-      throw new Error(message || 'Request failed.');
+      throw new Error(
+        message || 'Unable to complete the request.',
+      );
     }
 
     if (result.data === undefined) {
