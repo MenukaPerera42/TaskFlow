@@ -8,12 +8,18 @@ import type { CreateTaskInput } from '../../domain/task-repository.port';
 import { TaskStatus } from '../../domain/task-status';
 import { filterTasks } from '../../application/utils/filter-tasks';
 
+import {
+  sortTasks,
+  type TaskSort,
+} from '../../application/utils/sort-tasks';
+
 import { useTasks } from '../hooks/use-tasks';
 import { TaskCalendar, toDateKey } from './task-calendar';
 import { TaskModal } from './task-modal';
 import { TaskForm } from './task-form';
 import { TaskDetails } from './task-details';
 import { TaskCard } from './task-card';
+import { TaskSortDropdown } from './task-sort';
 
 import {
   TaskFilters,
@@ -50,6 +56,10 @@ export function TaskDashboard() {
   const [filters, setFilters] =
     useState<TaskFilterValues>(defaultFilters);
 
+  // Default sorting: earliest due date first.
+  const [sortBy, setSortBy] =
+    useState<TaskSort>('DUE_DATE_ASC');
+
   const [selectedDate, setSelectedDate] =
     useState(() => toDateKey(new Date()));
 
@@ -83,7 +93,11 @@ export function TaskDashboard() {
     !activeModal &&
     dismissedMessage !== notificationKey;
 
-  const filteredTasks = filterTasks(tasks, filters);
+  // Apply filters before sorting.
+  const filteredTasks = sortTasks(
+    filterTasks(tasks, filters),
+    sortBy,
+  );
 
   const totalTasks = tasks.length;
 
@@ -106,9 +120,12 @@ export function TaskDashboard() {
 
   const today = toDateKey(new Date());
 
-  const scheduledTasks = tasks.filter(
-    (task) =>
-      task.dueDate?.slice(0, 10) === selectedDate,
+  const scheduledTasks = sortTasks(
+    tasks.filter(
+      (task) =>
+        task.dueDate?.slice(0, 10) === selectedDate,
+    ),
+    'PRIORITY_DESC',
   );
 
   const overdueTasks = tasks.filter(
@@ -474,9 +491,9 @@ export function TaskDashboard() {
         {/* Right task workspace */}
         <section className="tf-panel tf-task-column p-4 sm:p-5">
 
-          {/* Fixed heading and filters */}
+          {/* Fixed heading, filters and sorting */}
           <div className="shrink-0">
-            <div className="flex items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="text-xl font-semibold tracking-tight">
                   My tasks
@@ -494,13 +511,29 @@ export function TaskDashboard() {
               </span>
             </div>
 
+            {/* Search, filters and sorting */}
             {!isLoading && tasks.length > 0 && (
-              <div className="mt-3">
-                <TaskFilters
-                  filters={filters}
-                  onChange={setFilters}
-                  onReset={() => setFilters(defaultFilters)}
-                />
+              <div className="mt-3 flex flex-col gap-2 xl:flex-row xl:items-start">
+
+                {/* Search and filters */}
+                <div className="min-w-0 flex-1">
+                  <TaskFilters
+                    filters={filters}
+                    onChange={setFilters}
+                    onReset={() =>
+                      setFilters(defaultFilters)
+                    }
+                  />
+                </div>
+
+                {/* Sort dropdown */}
+                <div className="shrink-0">
+                  <TaskSortDropdown
+                    value={sortBy}
+                    onChange={setSortBy}
+                  />
+                </div>
+
               </div>
             )}
           </div>
@@ -564,7 +597,9 @@ export function TaskDashboard() {
                     className="animate-pulse rounded-xl border border-gray-100 p-5"
                   >
                     <div className="h-4 w-2/3 rounded bg-gray-100" />
+
                     <div className="mt-3 h-3 w-1/2 rounded bg-gray-100" />
+
                     <div className="mt-4 h-3 w-1/4 rounded bg-gray-100" />
                   </div>
                 ))}
@@ -574,6 +609,8 @@ export function TaskDashboard() {
                 </p>
               </div>
             ) : tasks.length === 0 ? (
+
+              /* Empty state */
               <div className="rounded-xl border border-dashed border-gray-200 bg-[#F8FAFC] p-8 text-center">
                 <h3 className="font-semibold">
                   {error
@@ -603,6 +640,8 @@ export function TaskDashboard() {
                 </button>
               </div>
             ) : filteredTasks.length === 0 ? (
+
+              /* No matching tasks */
               <div className="rounded-xl bg-[#F8FAFC] p-8 text-center">
                 <h3 className="font-semibold">
                   No matching tasks
@@ -621,6 +660,8 @@ export function TaskDashboard() {
                 </button>
               </div>
             ) : (
+
+              /* Filtered and sorted task cards */
               filteredTasks.map((task) => (
                 <TaskCard
                   key={task.id}

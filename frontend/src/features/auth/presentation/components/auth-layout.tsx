@@ -19,31 +19,19 @@ export function AuthLayout({
           <div className="flex flex-1 items-center justify-center">
             <div className="w-full max-w-[400px]">
 
-              {/* Centered TaskFlow branding */}
+              {/* TaskFlow logo */}
               <Link
                 href="/login"
-                className="mx-auto mb-7 flex w-fit items-center justify-center gap-2.5"
+                className="mx-auto mb-5 block w-fit"
               >
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#155DFB] text-white">
-                  <svg
-                    viewBox="0 0 24 24"
-                    className="h-6 w-6"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2.5"
-                    aria-hidden="true"
-                  >
-                    <path
-                      d="m5 12 4 4L19 6"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                  </svg>
-                </span>
-
-                <span className="text-2xl font-bold tracking-tight text-[#102A56]">
-                  TaskFlow
-                </span>
+                <Image
+                  src="/taskflow_logo.png"
+                  alt="TaskFlow"
+                  width={2172}
+                  height={724}
+                  priority
+                  className="h-auto w-[230px] object-contain sm:w-[260px]"
+                />
               </Link>
 
               {/* Login or registration form */}
@@ -64,17 +52,17 @@ export function AuthLayout({
         {/* Illustration section */}
         <aside className="relative hidden min-w-0 items-center justify-center px-4 py-6 lg:flex">
 
-          {/* Shorter vertical divider */}
+          {/* Vertical divider */}
           <div
             aria-hidden="true"
             className="absolute bottom-[18%] left-0 top-[18%] w-px bg-[#E5E7EB]"
           />
 
-          {/* Task management illustration */}
+          {/* Illustration */}
           <div className="relative aspect-square w-full max-w-[530px] max-h-[calc(100dvh-4rem)]">
             <Image
               src="/login_page.jpg"
-              alt="Minimal task management illustration"
+              alt="Task management illustration"
               fill
               priority
               sizes="(min-width: 1024px) 530px, 100vw"

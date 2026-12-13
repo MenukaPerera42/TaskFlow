@@ -1,6 +1,7 @@
 import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
+import Image from 'next/image';
 
 import { createClient } from '../../features/auth/infrastructure/supabase/server';
 
@@ -49,37 +50,19 @@ async function DashboardContent() {
     <main className="tf-workspace bg-[#F4F6FA] text-[#101828]">
       <div className="tf-workspace-inner mx-auto w-full max-w-[1600px] px-4 sm:px-8">
 
-        {/* Fixed dashboard header */}
+        {/* Dashboard header */}
         <header className="flex shrink-0 flex-wrap items-center justify-between gap-3 py-3">
 
-          {/* TaskFlow branding */}
-          <div className="flex items-center gap-2.5">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#155DFB] text-white">
-              <svg
-                viewBox="0 0 24 24"
-                className="h-6 w-6"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.5"
-                aria-hidden="true"
-              >
-                <path
-                  d="m5 12 4 4L19 6"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-            </span>
-
-            <div>
-              <h1 className="text-lg font-bold tracking-tight text-[#102A56] sm:text-xl">
-                TaskFlow
-              </h1>
-
-              <p className="text-[11px] text-[#667085]">
-                Personal workspace
-              </p>
-            </div>
+          {/* TaskFlow logo */}
+          <div className="flex items-center">
+            <Image
+              src="/taskflow_logo.png"
+              alt="TaskFlow"
+              width={2172}
+              height={724}
+              priority
+              className="h-auto w-[150px] object-contain mix-blend-multiply sm:w-[180px]"
+            />
           </div>
 
           {/* Profile and sign out */}
@@ -92,6 +75,7 @@ async function DashboardContent() {
 
             <LogoutButton />
           </div>
+
         </header>
 
         {/* Dashboard workspace */}

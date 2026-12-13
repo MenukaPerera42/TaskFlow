@@ -1,61 +1,83 @@
+/* Main workspace */
+
 .tf-workspace {
-  min-height: 100dvh;
+  width: 100%;
+  min-height: 100vh;
+  box-sizing: border-box;
 }
 
-.tf-workspace-inner {
+.tf-workspace .tf-workspace-inner {
   display: flex;
   flex-direction: column;
-  min-height: 100dvh;
-  padding-bottom: 16px;
+  width: 100%;
+  min-height: 100vh;
+  padding-bottom: 12px;
+  box-sizing: border-box;
 }
 
-.tf-dashboard-content {
+/* Dashboard content */
+
+.tf-workspace .tf-dashboard-content {
   display: flex;
   flex-direction: column;
   flex: 1;
   min-width: 0;
+  min-height: 0;
   gap: 12px;
 }
 
-.tf-dashboard-grid {
+/* Main dashboard grid */
+
+.tf-workspace .tf-dashboard-grid {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   min-width: 0;
-  align-items: start;
+  min-height: 0;
   gap: 16px;
 }
 
-.tf-calendar-column {
+/* Left workspace */
+
+.tf-workspace .tf-calendar-column {
   display: flex;
   flex-direction: column;
   min-width: 0;
+  min-height: 0;
   gap: 12px;
   order: 2;
 }
 
-.tf-task-column {
+.tf-workspace .tf-schedule-panel {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  order: 1;
+  min-height: 0;
 }
 
-.tf-task-scroll {
+.tf-workspace .tf-schedule-scroll {
   min-width: 0;
-}
-
-.tf-schedule-panel {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.tf-schedule-scroll {
+  min-height: 0;
   max-height: 160px;
   overflow-y: auto;
   overscroll-behavior: contain;
 }
 
-/* Minimal scrollbars */
+/* Right workspace */
+
+.tf-workspace .tf-task-column {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  order: 1;
+}
+
+.tf-workspace .tf-task-scroll {
+  min-width: 0;
+  min-height: 0;
+}
+
+/* Scrollbar styling */
 
 .tf-task-scroll,
 .tf-schedule-scroll {
@@ -79,126 +101,157 @@
   background: transparent;
 }
 
-/* Desktop grid */
+/* Desktop columns */
 
 @media (min-width: 1024px) {
-  .tf-dashboard-grid {
+  .tf-workspace .tf-dashboard-grid {
     grid-template-columns: 360px minmax(0, 1fr);
   }
 
-  .tf-calendar-column {
+  .tf-workspace .tf-calendar-column {
     order: 1;
   }
 
-  .tf-task-column {
+  .tf-workspace .tf-task-column {
     order: 2;
   }
 }
 
 @media (min-width: 1440px) {
-  .tf-dashboard-grid {
+  .tf-workspace .tf-dashboard-grid {
     grid-template-columns: 400px minmax(0, 1fr);
   }
 }
 
-/* Fixed-height desktop dashboard */
+/* Fixed desktop viewport */
 
 @media (min-width: 1024px) and (min-height: 680px) {
   .tf-workspace {
-    height: 100dvh;
-    min-height: 0;
-    overflow: hidden;
-    box-sizing: border-box;
-  }
-
-  .tf-workspace-inner {
-    height: 100%;
-    min-height: 0;
-    overflow: hidden;
-    box-sizing: border-box;
-    padding-bottom: 16px;
-  }
-
-  .tf-workspace-inner > header {
-    flex-shrink: 0;
-  }
-
-  .tf-dashboard-content {
-    flex: 1 1 0%;
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100vh;
     min-height: 0;
     overflow: hidden;
   }
 
-  .tf-dashboard-grid {
-    flex: 1 1 0%;
+  .tf-workspace .tf-workspace-inner {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    height: 100vh;
     min-height: 0;
+    padding-bottom: 12px;
+    overflow: hidden;
+  }
+
+  /* Workspace heading, statistics and main grid */
+
+  .tf-workspace .tf-dashboard-content {
+    display: grid;
+    grid-template-rows: auto auto minmax(0, 1fr);
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  /* Fill remaining desktop height */
+
+  .tf-workspace .tf-dashboard-grid {
+    display: grid;
     grid-template-rows: minmax(0, 1fr);
+    min-height: 0;
     align-items: stretch;
     overflow: hidden;
   }
 
-  /* Left workspace */
+  /* Calendar and schedule */
 
-  .tf-calendar-column {
-    height: 100%;
+  .tf-workspace .tf-calendar-column {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    min-height: 0;
+    align-self: stretch;
+    overflow: hidden;
+  }
+
+  /* Scheduled tasks and overall progress */
+
+  .tf-workspace .tf-schedule-panel {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
     min-height: 0;
     overflow: hidden;
   }
 
-  .tf-calendar-column > :first-child {
-    flex-shrink: 0;
-  }
-
-  .tf-schedule-panel {
-    flex: 1 1 0%;
-    min-height: 0;
-    overflow: hidden;
-  }
-
-  .tf-schedule-scroll {
-    flex: 1 1 0%;
+  .tf-workspace .tf-schedule-scroll {
     min-height: 0;
     max-height: none;
     overflow-y: auto;
-    scrollbar-gutter: stable;
+    overflow-x: hidden;
   }
 
-  /* Right workspace */
+  /* Task management panel */
 
-  .tf-task-column {
-    height: 100%;
+  .tf-workspace .tf-task-column {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
     min-height: 0;
+    align-self: stretch;
     overflow: hidden;
-    box-sizing: border-box;
   }
 
-  .tf-task-scroll {
-    flex: 1 1 0%;
+  /* Independent task list scrolling */
+
+  .tf-workspace .tf-task-scroll {
     min-height: 0;
     max-height: none;
     overflow-y: auto;
+    overflow-x: hidden;
     overscroll-behavior: contain;
-    scrollbar-gutter: stable;
     padding-right: 4px;
     padding-bottom: 4px;
   }
 }
 
-/* Responsive layout */
+/* Compact desktop screens */
+
+@media (min-width: 1024px)
+  and (min-height: 680px)
+  and (max-height: 850px) {
+  .tf-workspace .tf-dashboard-content {
+    gap: 10px;
+  }
+
+  .tf-workspace .tf-dashboard-grid {
+    gap: 12px;
+  }
+
+  .tf-workspace .tf-calendar-column {
+    gap: 10px;
+  }
+}
+
+/* Mobile and smaller screens */
 
 @media (max-width: 1023px), (max-height: 679px) {
-  .tf-workspace,
-  .tf-workspace-inner {
+  .tf-workspace {
+    position: static;
     height: auto;
-    min-height: 100dvh;
+    min-height: 100vh;
     overflow: visible;
   }
 
-  .tf-task-scroll {
+  .tf-workspace .tf-workspace-inner {
+    height: auto;
+    min-height: 100vh;
     overflow: visible;
   }
 
-  .tf-schedule-scroll {
+  .tf-workspace .tf-task-scroll {
+    max-height: none;
+    overflow: visible;
+  }
+
+  .tf-workspace .tf-schedule-scroll {
     max-height: 160px;
     overflow-y: auto;
   }

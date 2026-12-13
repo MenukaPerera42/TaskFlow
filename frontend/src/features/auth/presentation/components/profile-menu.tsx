@@ -30,7 +30,6 @@ export function ProfileMenu({
     useRef<HTMLDialogElement>(null);
 
   const [name, setName] = useState(displayName);
-
   const [draftName, setDraftName] =
     useState(displayName);
 
@@ -174,11 +173,18 @@ export function ProfileMenu({
         aria-haspopup="dialog"
         className="flex items-center gap-2 rounded-xl px-2 py-1.5 transition hover:bg-white"
       >
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-100 text-sm font-semibold text-blue-700">
+        {/* Compact profile circle */}
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-blue-100 text-xs font-bold text-blue-700">
           {initial}
         </span>
 
-        <span className="max-w-24 truncate text-sm font-semibold text-[#101828] sm:max-w-40">
+        {/* Poppins Bold profile name */}
+        <span
+          style={{
+            fontFamily: 'var(--font-poppins), sans-serif',
+          }}
+          className="max-w-24 truncate text-sm font-bold text-[#101828] sm:max-w-40"
+        >
           {name}
         </span>
 
@@ -269,13 +275,15 @@ export function ProfileMenu({
             </div>
           </div>
 
-          {/* Profile notification */}
+          {/* Profile notifications */}
           {error && (
             <div
               role="alert"
               className="flex items-start justify-between gap-3 rounded-lg bg-red-50 px-3 py-2.5 text-sm text-red-700"
             >
-              <span className="break-words">{error}</span>
+              <span className="break-words">
+                {error}
+              </span>
 
               <button
                 type="button"
@@ -341,6 +349,7 @@ export function ProfileMenu({
                 </div>
               </div>
 
+              {/* Display name */}
               <div>
                 <label
                   htmlFor="profile-name"
@@ -364,6 +373,7 @@ export function ProfileMenu({
                 />
               </div>
 
+              {/* Read-only email */}
               <div>
                 <label
                   htmlFor="profile-email"
@@ -435,7 +445,6 @@ export function ProfileMenu({
                     stroke="currentColor"
                     strokeWidth="1.7"
                     strokeLinecap="round"
-                    strokeLinejoin="round"
                     aria-hidden="true"
                   >
                     <path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6l8-3Z" />
@@ -457,7 +466,9 @@ export function ProfileMenu({
                   type="button"
                   disabled={loading}
                   onClick={() =>
-                    setShowPassword((previous) => !previous)
+                    setShowPassword(
+                      (previous) => !previous,
+                    )
                   }
                   className="text-xs font-medium text-blue-600"
                 >
@@ -465,6 +476,7 @@ export function ProfileMenu({
                 </button>
               </div>
 
+              {/* Current password */}
               <div>
                 <label
                   htmlFor="current-password"
@@ -475,7 +487,9 @@ export function ProfileMenu({
 
                 <input
                   id="current-password"
-                  type={showPassword ? 'text' : 'password'}
+                  type={
+                    showPassword ? 'text' : 'password'
+                  }
                   value={currentPassword}
                   onChange={(event) =>
                     setCurrentPassword(event.target.value)
@@ -488,6 +502,7 @@ export function ProfileMenu({
                 />
               </div>
 
+              {/* New password */}
               <div>
                 <label
                   htmlFor="new-password"
@@ -498,7 +513,9 @@ export function ProfileMenu({
 
                 <input
                   id="new-password"
-                  type={showPassword ? 'text' : 'password'}
+                  type={
+                    showPassword ? 'text' : 'password'
+                  }
                   value={newPassword}
                   onChange={(event) =>
                     setNewPassword(event.target.value)
@@ -512,6 +529,7 @@ export function ProfileMenu({
                 />
               </div>
 
+              {/* Confirm password */}
               <div>
                 <label
                   htmlFor="confirm-new-password"
@@ -522,7 +540,9 @@ export function ProfileMenu({
 
                 <input
                   id="confirm-new-password"
-                  type={showPassword ? 'text' : 'password'}
+                  type={
+                    showPassword ? 'text' : 'password'
+                  }
                   value={confirmPassword}
                   onChange={(event) =>
                     setConfirmPassword(event.target.value)
