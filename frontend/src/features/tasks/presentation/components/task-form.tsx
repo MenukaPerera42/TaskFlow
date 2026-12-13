@@ -10,40 +10,62 @@ import { TaskPriority } from '../../domain/task-priority';
 
 interface TaskFormProps {
   task?: Task;
+  initialDueDate?: string;
   isSubmitting: boolean;
   onSubmit: (input: CreateTaskInput) => Promise<boolean>;
   onCancel: () => void;
 }
 
+function DropdownIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#667085]"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      aria-hidden="true"
+    >
+      <path
+        d="m6 9 6 6 6-6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
 export function TaskForm({
   task,
+  initialDueDate,
   isSubmitting,
   onSubmit,
   onCancel,
 }: TaskFormProps) {
-  const [title, setTitle] = useState(task?.title ?? '');
-  const [description, setDescription] = useState(
-    task?.description ?? '',
-  );
+  const [title, setTitle] =
+    useState(task?.title ?? '');
 
-  const [status, setStatus] = useState(
-    task?.status ?? TaskStatus.PENDING,
-  );
+  const [description, setDescription] =
+    useState(task?.description ?? '');
 
-  const [priority, setPriority] = useState(
-    task?.priority ?? TaskPriority.MEDIUM,
-  );
+  const [status, setStatus] =
+    useState(task?.status ?? TaskStatus.PENDING);
+
+  const [priority, setPriority] =
+    useState(task?.priority ?? TaskPriority.MEDIUM);
 
   const [dueDate, setDueDate] = useState(
-    task?.dueDate?.slice(0, 10) ?? '',
+    task?.dueDate?.slice(0, 10) ??
+      initialDueDate ??
+      '',
   );
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(
+    event: FormEvent<HTMLFormElement>,
+  ) {
     event.preventDefault();
 
-    if (!title.trim() || isSubmitting) {
-      return;
-    }
+    if (!title.trim() || isSubmitting) return;
 
     await onSubmit({
       title: title.trim(),
@@ -54,171 +76,197 @@ export function TaskForm({
     });
   }
 
-  const inputClass =
-    'mt-2 w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm text-gray-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100';
+  const labelClass =
+    'mb-2 block text-sm font-medium text-[#344054]';
+
+  const selectClass =
+    'h-11 w-full min-w-0 cursor-pointer appearance-none rounded-xl border border-[#E5E7EB] bg-white py-2.5 pl-3.5 pr-10 text-sm text-[#101828] outline-none transition hover:border-gray-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:cursor-not-allowed disabled:opacity-50';
 
   return (
-    <section className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
-      <h2 className="text-xl font-semibold text-gray-900">
-        {task ? 'Edit task' : 'Create task'}
-      </h2>
-
-      <p className="mt-1 text-sm text-gray-500">
-        {task
-          ? 'Update your task information.'
-          : 'Add a new task to your workspace.'}
-      </p>
-
-      <form
-        onSubmit={handleSubmit}
-        className="mt-6 space-y-5"
+    <form
+      onSubmit={handleSubmit}
+      className="space-y-5"
+    >
+      <fieldset
+        disabled={isSubmitting}
+        className="space-y-5"
       >
-        <fieldset
-          disabled={isSubmitting}
-          className="space-y-5"
-        >
-          <div>
+
+        {/* Task title */}
+        <div>
+          <label
+            htmlFor="task-title"
+            className={labelClass}
+          >
+            Task title *
+          </label>
+
+          <input
+            id="task-title"
+            type="text"
+            value={title}
+            onChange={(event) =>
+              setTitle(event.target.value)
+            }
+            placeholder="Enter task title"
+            maxLength={150}
+            required
+            className="tf-input h-11"
+          />
+
+          <p className="mt-1.5 text-right text-xs text-[#98A2B3]">
+            {title.length}/150
+          </p>
+        </div>
+
+        {/* Description */}
+        <div>
+          <label
+            htmlFor="task-description"
+            className={labelClass}
+          >
+            Description
+          </label>
+
+          <textarea
+            id="task-description"
+            value={description}
+            onChange={(event) =>
+              setDescription(event.target.value)
+            }
+            placeholder="Add more details..."
+            maxLength={2000}
+            rows={3}
+            className="tf-input min-h-20 resize-y"
+          />
+        </div>
+
+        {/* Status and priority */}
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+
+          {/* Status */}
+          <div className="min-w-0">
             <label
-              htmlFor="task-title"
-              className="text-sm font-medium"
+              htmlFor="task-status"
+              className={labelClass}
             >
-              Title *
+              Status
             </label>
 
-            <input
-              id="task-title"
-              type="text"
-              value={title}
-              onChange={(event) => setTitle(event.target.value)}
-              maxLength={150}
-              required
-              placeholder="Enter task title"
-              className={inputClass}
-            />
-          </div>
-
-          <div>
-            <label
-              htmlFor="task-description"
-              className="text-sm font-medium"
-            >
-              Description
-            </label>
-
-            <textarea
-              id="task-description"
-              value={description}
-              onChange={(event) =>
-                setDescription(event.target.value)
-              }
-              maxLength={2000}
-              rows={4}
-              placeholder="Add task details"
-              className={inputClass}
-            />
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <label
-                htmlFor="task-status"
-                className="text-sm font-medium"
-              >
-                Status
-              </label>
-
+            <div className="relative">
               <select
                 id="task-status"
                 value={status}
                 onChange={(event) =>
-                  setStatus(event.target.value as TaskStatus)
+                  setStatus(
+                    event.target.value as TaskStatus,
+                  )
                 }
-                className={inputClass}
+                className={selectClass}
               >
                 <option value={TaskStatus.PENDING}>
                   Pending
                 </option>
 
                 <option value={TaskStatus.IN_PROGRESS}>
-                  In Progress
+                  In progress
                 </option>
 
                 <option value={TaskStatus.COMPLETED}>
                   Completed
                 </option>
               </select>
+
+              <DropdownIcon />
             </div>
+          </div>
 
-            <div>
-              <label
-                htmlFor="task-priority"
-                className="text-sm font-medium"
-              >
-                Priority
-              </label>
+          {/* Priority */}
+          <div className="min-w-0">
+            <label
+              htmlFor="task-priority"
+              className={labelClass}
+            >
+              Priority
+            </label>
 
+            <div className="relative">
               <select
                 id="task-priority"
                 value={priority}
                 onChange={(event) =>
-                  setPriority(event.target.value as TaskPriority)
+                  setPriority(
+                    event.target.value as TaskPriority,
+                  )
                 }
-                className={inputClass}
+                className={selectClass}
               >
-                <option value={TaskPriority.LOW}>Low</option>
+                <option value={TaskPriority.LOW}>
+                  Low
+                </option>
 
                 <option value={TaskPriority.MEDIUM}>
                   Medium
                 </option>
 
-                <option value={TaskPriority.HIGH}>High</option>
+                <option value={TaskPriority.HIGH}>
+                  High
+                </option>
               </select>
+
+              <DropdownIcon />
             </div>
           </div>
-
-          <div>
-            <label
-              htmlFor="task-due-date"
-              className="text-sm font-medium"
-            >
-              Due date
-            </label>
-
-            <input
-              id="task-due-date"
-              type="date"
-              value={dueDate}
-              onChange={(event) =>
-                setDueDate(event.target.value)
-              }
-              className={inputClass}
-            />
-          </div>
-        </fieldset>
-
-        <div className="flex flex-wrap justify-end gap-3">
-          <button
-            type="button"
-            onClick={onCancel}
-            disabled={isSubmitting}
-            className="rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium hover:bg-gray-50 disabled:opacity-50"
-          >
-            Cancel
-          </button>
-
-          <button
-            type="submit"
-            disabled={isSubmitting || !title.trim()}
-            className="rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
-          >
-            {isSubmitting
-              ? 'Saving...'
-              : task
-                ? 'Save changes'
-                : 'Create task'}
-          </button>
         </div>
-      </form>
-    </section>
+
+        {/* Due date */}
+        <div>
+          <label
+            htmlFor="task-due-date"
+            className={labelClass}
+          >
+            Due date
+          </label>
+
+          <input
+            id="task-due-date"
+            type="date"
+            value={dueDate}
+            onChange={(event) =>
+              setDueDate(event.target.value)
+            }
+            className="tf-input h-11"
+          />
+
+          <p className="mt-2 text-xs text-[#667085]">
+            Optional. Set a deadline for this task.
+          </p>
+        </div>
+      </fieldset>
+
+      {/* Form actions */}
+      <div className="flex flex-wrap justify-end gap-2 border-t border-[#E5E7EB] pt-4">
+        <button
+          type="button"
+          onClick={onCancel}
+          disabled={isSubmitting}
+          className="tf-button-secondary"
+        >
+          Cancel
+        </button>
+
+        <button
+          type="submit"
+          disabled={isSubmitting || !title.trim()}
+          className="tf-button"
+        >
+          {isSubmitting
+            ? 'Saving...'
+            : task
+              ? 'Save changes'
+              : 'Create task'}
+        </button>
+      </div>
+    </form>
   );
 }

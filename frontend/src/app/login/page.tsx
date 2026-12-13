@@ -1,19 +1,16 @@
+import type { Metadata } from 'next';
+
+import { AuthLayout } from '@/features/auth/presentation/components/auth-layout';
 import { LoginForm } from '@/features/auth/presentation/components/login-form';
+
+export const metadata: Metadata = {
+  title: 'Sign in',
+};
 
 export default function LoginPage() {
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center bg-gray-50 px-4 py-12">
-      <div className="mb-8 text-center">
-        <h2 className="text-2xl font-bold tracking-tight text-blue-600">
-          TaskFlow
-        </h2>
-
-        <p className="mt-1 text-sm text-gray-500">
-          Organize your work. Stay productive.
-        </p>
-      </div>
-
+    <AuthLayout>
       <LoginForm />
-    </main>
+    </AuthLayout>
   );
 }

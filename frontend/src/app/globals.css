@@ -1,8 +1,12 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #f4f6fa;
+  --foreground: #101828;
+  --primary: #155dfb;
+  --surface: #ffffff;
+  --muted: #667085;
+  --border: #e5e7eb;
 }
 
 @theme inline {
@@ -12,15 +16,117 @@
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  color-scheme: light;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+}
+
+button:not(:disabled) {
+  cursor: pointer;
+}
+
+::selection {
+  background: #dbeafe;
+  color: #1447e6;
+}
+
+@layer components {
+  .auth-label {
+    @apply mb-1.5 block text-sm font-medium text-neutral-800;
+  }
+
+  .auth-input {
+    @apply w-full rounded-full border border-neutral-300 bg-white px-5 py-3 text-sm text-neutral-900 outline-none transition placeholder:text-neutral-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-100 disabled:cursor-not-allowed disabled:opacity-60;
+  }
+
+  .auth-button {
+    @apply flex w-full items-center justify-center gap-2 rounded-full bg-[#155DFB] px-5 py-3 text-sm font-semibold text-white transition hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .auth-link {
+    @apply font-semibold text-blue-600 underline-offset-4 hover:underline;
+  }
+
+  .auth-error {
+    @apply rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700;
+  }
+
+  .tf-panel {
+    @apply min-w-0 rounded-2xl border border-[#E5E7EB] bg-white;
+  }
+
+  .tf-button {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-[#155DFB] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .tf-button-secondary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-[#E5E7EB] bg-white px-4 py-2.5 text-sm font-medium text-[#344054] transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .tf-input {
+    @apply w-full min-w-0 rounded-xl border border-[#E5E7EB] bg-white px-3.5 py-2.5 text-sm text-[#101828] outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:opacity-50;
+  }
+}
+
+@media (min-width: 1024px) {
+  .auth-content h1 {
+    font-size: clamp(2rem, 3vw, 2.75rem);
+  }
+
+  .auth-content form {
+    margin-top: 1.5rem;
+  }
+
+  .auth-content form > * + * {
+    margin-top: 0.875rem;
+  }
+
+  .auth-content .my-8 {
+    margin-block: 1.25rem;
+  }
+
+  .auth-content .mt-8 {
+    margin-top: 1.25rem;
+  }
+
+  .auth-content .mt-4 {
+    margin-top: 0.75rem;
+  }
+
+  .auth-content .mb-4 {
+    margin-bottom: 0.75rem;
+  }
+}
+
+@media (min-width: 1024px) and (max-height: 850px) {
+  .auth-content {
+    padding-block: 0.75rem;
+  }
+
+  .auth-content .auth-input,
+  .auth-content .auth-button {
+    padding-block: 0.625rem;
+  }
+
+  .auth-content h1 {
+    font-size: 2rem;
+  }
+
+  .auth-content form {
+    margin-top: 1.125rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import type { Task } from '../../domain/task.entity';
 import type { CreateTaskInput } from '../../domain/task-repository.port';
@@ -9,10 +9,11 @@ import { TaskStatus } from '../../domain/task-status';
 import { filterTasks } from '../../application/utils/filter-tasks';
 
 import { useTasks } from '../hooks/use-tasks';
-
+import { TaskCalendar, toDateKey } from './task-calendar';
+import { TaskModal } from './task-modal';
 import { TaskForm } from './task-form';
-import { TaskCard } from './task-card';
 import { TaskDetails } from './task-details';
+import { TaskCard } from './task-card';
 
 import {
   TaskFilters,
@@ -25,6 +26,13 @@ const defaultFilters: TaskFilterValues = {
   priority: 'ALL',
 };
 
+type ActiveModal =
+  | { type: 'create'; dueDate?: string }
+  | { type: 'edit'; task: Task }
+  | { type: 'view'; task: Task }
+  | { type: 'delete'; task: Task }
+  | null;
+
 export function TaskDashboard() {
   const {
     tasks,
@@ -34,7 +42,6 @@ export function TaskDashboard() {
     successMessage,
     fetchTasks,
     createTask,
-    getTask,
     updateTask,
     deleteTask,
     clearMessages,
@@ -43,20 +50,38 @@ export function TaskDashboard() {
   const [filters, setFilters] =
     useState<TaskFilterValues>(defaultFilters);
 
-  const [showForm, setShowForm] = useState(false);
+  const [selectedDate, setSelectedDate] =
+    useState(() => toDateKey(new Date()));
 
-  const [editingTask, setEditingTask] =
-    useState<Task | null>(null);
+  const [activeModal, setActiveModal] =
+    useState<ActiveModal>(null);
 
-  const [selectedTask, setSelectedTask] =
-    useState<Task | null>(null);
+  const [dismissedMessage, setDismissedMessage] =
+    useState<string | null>(null);
 
-  const [deletingTask, setDeletingTask] =
-    useState<Task | null>(null);
+  const busy = isLoading || isSubmitting;
 
-  const [isViewing, setIsViewing] = useState(false);
+  const notification = error || successMessage;
 
-  const busy = isLoading || isSubmitting || isViewing;
+  const notificationKey = notification
+    ? `${error ? 'error' : 'success'}:${notification}`
+    : null;
+
+  // Automatically hide task notifications after 10 seconds.
+  useEffect(() => {
+    if (!notificationKey || activeModal) return;
+
+    const timeout = window.setTimeout(() => {
+      setDismissedMessage(notificationKey);
+    }, 10000);
+
+    return () => window.clearTimeout(timeout);
+  }, [notificationKey, activeModal]);
+
+  const showNotification =
+    notification &&
+    !activeModal &&
+    dismissedMessage !== notificationKey;
 
   const filteredTasks = filterTasks(tasks, filters);
 
@@ -74,71 +99,121 @@ export function TaskDashboard() {
     (task) => task.status === TaskStatus.COMPLETED,
   ).length;
 
-  function closePanels() {
-    setShowForm(false);
-    setEditingTask(null);
-    setSelectedTask(null);
-    setDeletingTask(null);
+  const completionRate =
+    totalTasks === 0
+      ? 0
+      : Math.round((completedTasks / totalTasks) * 100);
+
+  const today = toDateKey(new Date());
+
+  const scheduledTasks = tasks.filter(
+    (task) =>
+      task.dueDate?.slice(0, 10) === selectedDate,
+  );
+
+  const overdueTasks = tasks.filter(
+    (task) =>
+      task.dueDate &&
+      task.dueDate.slice(0, 10) < today &&
+      task.status !== TaskStatus.COMPLETED,
+  ).length;
+
+  const selectedDateLabel = new Date(
+    `${selectedDate}T00:00:00`,
+  ).toLocaleDateString('en-US', {
+    weekday: 'long',
+    month: 'long',
+    day: 'numeric',
+  });
+
+  function resetMessages() {
+    clearMessages();
+    setDismissedMessage(null);
   }
 
-  function handleCreate() {
-    clearMessages();
-    closePanels();
-    setShowForm(true);
+  function closeModal() {
+    if (isSubmitting) return;
+
+    setActiveModal(null);
+    resetMessages();
+  }
+
+  function handleCreate(dueDate?: string) {
+    if (busy) return;
+
+    resetMessages();
+    setActiveModal({ type: 'create', dueDate });
   }
 
   function handleEdit(task: Task) {
-    clearMessages();
-    closePanels();
-    setEditingTask(task);
-    setShowForm(true);
+    if (busy) return;
+
+    resetMessages();
+    setActiveModal({ type: 'edit', task });
   }
 
-  async function handleView(task: Task) {
-    clearMessages();
-    closePanels();
-    setIsViewing(true);
+  function handleView(task: Task) {
+    if (busy) return;
 
-    try {
-      const result = await getTask(task.id);
+    resetMessages();
 
-      if (result) {
-        setSelectedTask(result);
-      }
-    } finally {
-      setIsViewing(false);
-    }
+    // Open instantly using the loaded task data.
+    setActiveModal({ type: 'view', task });
   }
 
   function handleDelete(task: Task) {
-    clearMessages();
-    closePanels();
-    setDeletingTask(task);
+    if (busy) return;
+
+    resetMessages();
+    setActiveModal({ type: 'delete', task });
   }
 
   async function handleFormSubmit(
     input: CreateTaskInput,
   ): Promise<boolean> {
-    const success = editingTask
-      ? await updateTask(editingTask.id, input)
-      : await createTask(input);
+    if (busy) return false;
+
+    if (
+      activeModal?.type !== 'create' &&
+      activeModal?.type !== 'edit'
+    ) {
+      return false;
+    }
+
+    resetMessages();
+
+    const success =
+      activeModal.type === 'edit'
+        ? await updateTask(activeModal.task.id, input)
+        : await createTask(input);
 
     if (success) {
-      closePanels();
+      if (activeModal.type === 'create') {
+        setFilters(defaultFilters);
+      }
+
+      setActiveModal(null);
     }
 
     return success;
   }
 
   async function handleConfirmDelete() {
-    if (!deletingTask || busy) {
+    if (
+      activeModal?.type !== 'delete' ||
+      busy
+    ) {
       return;
     }
 
-    const success = await deleteTask(deletingTask.id);
+    resetMessages();
+
+    const success = await deleteTask(
+      activeModal.task.id,
+    );
 
     if (success) {
-      closePanels();
+      setActiveModal(null);
     }
   }
 
@@ -146,77 +221,65 @@ export function TaskDashboard() {
     id: string,
     status: TaskStatus,
   ) {
-    clearMessages();
-    closePanels();
+    if (busy) return;
 
+    resetMessages();
     await updateTask(id, { status });
+  }
+
+  function refreshTasks() {
+    resetMessages();
+    void fetchTasks();
   }
 
   const statistics = [
     {
-      label: 'Total tasks',
-      value: totalTasks,
-      color: 'text-gray-900',
+      label: 'All tasks',
+      count: totalTasks,
+      status: 'ALL' as const,
+      dot: 'bg-gray-500',
     },
     {
       label: 'Pending',
-      value: pendingTasks,
-      color: 'text-amber-600',
+      count: pendingTasks,
+      status: TaskStatus.PENDING,
+      dot: 'bg-amber-500',
     },
     {
       label: 'In progress',
-      value: inProgressTasks,
-      color: 'text-blue-600',
+      count: inProgressTasks,
+      status: TaskStatus.IN_PROGRESS,
+      dot: 'bg-blue-500',
     },
     {
       label: 'Completed',
-      value: completedTasks,
-      color: 'text-green-600',
+      count: completedTasks,
+      status: TaskStatus.COMPLETED,
+      dot: 'bg-emerald-500',
     },
   ];
 
   return (
-    <div className="mt-8 space-y-8">
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        {statistics.map((item) => (
-          <div
-            key={item.label}
-            className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm"
-          >
-            <p className="text-sm font-medium text-gray-500">
-              {item.label}
-            </p>
+    <div className="tf-dashboard-content">
 
-            <p
-              className={`mt-3 text-3xl font-semibold ${item.color}`}
-            >
-              {item.value}
-            </p>
-          </div>
-        ))}
-      </div>
-
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      {/* Workspace heading */}
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-2xl font-semibold text-gray-900">
-            Your tasks
-          </h2>
+          <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">
+            My workspace
+          </h1>
 
-          <p className="mt-1 text-sm text-gray-500">
-            Organize, manage and track your daily work.
+          <p className="mt-0.5 text-xs text-[#667085]">
+            A little progress every day.
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-3">
+        <div className="flex items-center gap-2">
           <button
             type="button"
             disabled={busy}
-            onClick={() => {
-              closePanels();
-              clearMessages();
-              void fetchTasks();
-            }}
-            className="rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm font-medium hover:bg-gray-100 disabled:opacity-50"
+            onClick={refreshTasks}
+            className="tf-button-secondary"
           >
             Refresh
           </button>
@@ -224,173 +287,476 @@ export function TaskDashboard() {
           <button
             type="button"
             disabled={busy}
-            onClick={handleCreate}
-            className="rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+            onClick={() => handleCreate()}
+            className="tf-button"
           >
             + New task
           </button>
         </div>
       </div>
 
-      {error && (
-        <div
-          role="alert"
-          className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700"
-        >
-          {error}
-        </div>
-      )}
-
-      {successMessage && (
-        <div
-          role="status"
-          className="rounded-lg border border-green-200 bg-green-50 p-4 text-sm text-green-700"
-        >
-          {successMessage}
-        </div>
-      )}
-
-      {showForm && (
-        <TaskForm
-          key={editingTask?.id ?? 'new-task'}
-          task={editingTask ?? undefined}
-          isSubmitting={isSubmitting}
-          onSubmit={handleFormSubmit}
-          onCancel={closePanels}
-        />
-      )}
-
-      {selectedTask && (
-        <TaskDetails
-          task={selectedTask}
-          onClose={closePanels}
-        />
-      )}
-
-      {deletingTask && (
-        <section className="rounded-2xl border border-red-200 bg-white p-6 shadow-sm">
-          <h2 className="text-lg font-semibold text-gray-900">
-            Delete task?
-          </h2>
-
-          <p className="mt-2 text-sm text-gray-600">
-            Are you sure you want to delete
-            &quot;{deletingTask.title}&quot;?
-            This action cannot be undone.
-          </p>
-
-          <div className="mt-5 flex flex-wrap justify-end gap-3">
-            <button
-              type="button"
-              disabled={busy}
-              onClick={closePanels}
-              className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium disabled:opacity-50"
-            >
-              Cancel
-            </button>
-
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => void handleConfirmDelete()}
-              className="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50"
-            >
-              {isSubmitting ? 'Deleting...' : 'Delete task'}
-            </button>
-          </div>
-        </section>
-      )}
-
-      {isViewing && (
-        <p role="status" className="text-sm text-gray-500">
-          Loading task details...
-        </p>
-      )}
-
-      {!isLoading && tasks.length > 0 && (
-        <TaskFilters
-          filters={filters}
-          onChange={setFilters}
-          onReset={() => setFilters(defaultFilters)}
-        />
-      )}
-
-      {isLoading ? (
-        <div
-          role="status"
-          className="rounded-2xl border border-gray-200 bg-white p-12 text-center text-sm text-gray-500"
-        >
-          Loading your tasks...
-        </div>
-      ) : tasks.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-gray-300 bg-white p-12 text-center">
-          <h3 className="text-lg font-semibold text-gray-900">
-            {error ? 'Unable to display tasks' : 'No tasks yet'}
-          </h3>
-
-          <p className="mt-2 text-sm text-gray-500">
-            {error
-              ? 'Try refreshing your task list.'
-              : 'Create your first task to get started.'}
-          </p>
-
+      {/* Status navigation */}
+      <div className="grid shrink-0 grid-cols-2 gap-2 border-b border-gray-200 pb-3 sm:grid-cols-4">
+        {statistics.map((item) => (
           <button
+            key={item.label}
             type="button"
             disabled={busy}
-            onClick={
-              error
-                ? () => void fetchTasks()
-                : handleCreate
+            aria-pressed={filters.status === item.status}
+            onClick={() =>
+              setFilters({
+                ...defaultFilters,
+                status: item.status,
+              })
             }
-            className="mt-5 rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+            className={`flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium sm:text-sm ${
+              filters.status === item.status
+                ? 'bg-blue-50 text-blue-700'
+                : 'text-[#667085] hover:bg-white'
+            }`}
           >
-            {error ? 'Retry' : 'Create a task'}
+            <span
+              aria-hidden="true"
+              className={`h-2 w-2 shrink-0 rounded-full ${item.dot}`}
+            />
+
+            {item.label}
+
+            <span className="ml-auto font-semibold tabular-nums">
+              {isLoading ? '—' : item.count}
+            </span>
           </button>
-        </div>
-      ) : (
-        <div className="space-y-4">
-          <p className="text-sm text-gray-500">
-            Showing {filteredTasks.length} of {totalTasks} tasks
-          </p>
+        ))}
+      </div>
 
-          {filteredTasks.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-gray-300 bg-white p-12 text-center">
-              <h3 className="text-lg font-semibold text-gray-900">
-                No matching tasks
-              </h3>
+      {/* Main workspace */}
+      <div className="tf-dashboard-grid">
 
-              <p className="mt-2 text-sm text-gray-500">
-                Try changing your search or filter options.
-              </p>
+        {/* Left workspace */}
+        <aside className="tf-calendar-column">
+
+          <TaskCalendar
+            tasks={tasks}
+            selectedDate={selectedDate}
+            onSelectDate={setSelectedDate}
+          />
+
+          {/* Combined schedule and progress panel */}
+          <section className="tf-panel tf-schedule-panel p-4">
+
+            {/* Schedule heading */}
+            <div className="flex shrink-0 items-center justify-between gap-3">
+              <div>
+                <h2 className="text-sm font-semibold">
+                  {selectedDate === today
+                    ? 'Due today'
+                    : 'Scheduled tasks'}
+                </h2>
+
+                <p className="mt-1 text-xs text-[#667085]">
+                  {selectedDateLabel}
+                </p>
+              </div>
 
               <button
                 type="button"
-                onClick={() => setFilters(defaultFilters)}
-                className="mt-5 rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium hover:bg-gray-50"
+                disabled={busy}
+                onClick={() => handleCreate(selectedDate)}
+                className="shrink-0 rounded-lg bg-blue-50 px-3 py-2 text-xs font-medium text-blue-600 hover:bg-blue-100 disabled:opacity-50"
               >
-                Clear filters
+                + Add task
               </button>
             </div>
-          ) : (
-            <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
-              {filteredTasks.map((task) => (
+
+            {/* Independently scrollable scheduled tasks */}
+            <div className="tf-schedule-scroll mt-3 space-y-1.5 pr-1">
+              {isLoading ? (
+                <p
+                  role="status"
+                  className="py-3 text-center text-xs text-[#667085]"
+                >
+                  Loading tasks...
+                </p>
+              ) : error && tasks.length === 0 ? (
+                <p className="py-3 text-center text-xs text-red-600">
+                  Unable to load scheduled tasks.
+                </p>
+              ) : scheduledTasks.length === 0 ? (
+                <div className="rounded-lg bg-[#F8FAFC] p-3 text-center">
+                  <p className="text-sm font-medium">
+                    Nothing scheduled
+                  </p>
+
+                  <p className="mt-1 text-xs text-[#667085]">
+                    No tasks are due on this date.
+                  </p>
+                </div>
+              ) : (
+                scheduledTasks.map((task) => (
+                  <button
+                    key={task.id}
+                    type="button"
+                    disabled={busy}
+                    onClick={() => handleView(task)}
+                    className="flex w-full items-center gap-2.5 rounded-lg bg-[#F8FAFC] px-3 py-2 text-left hover:bg-blue-50 disabled:opacity-50"
+                  >
+                    <span
+                      aria-hidden="true"
+                      className={`h-2 w-2 shrink-0 rounded-full ${
+                        task.status === TaskStatus.COMPLETED
+                          ? 'bg-emerald-500'
+                          : task.status === TaskStatus.IN_PROGRESS
+                            ? 'bg-blue-500'
+                            : 'bg-amber-500'
+                      }`}
+                    />
+
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-medium">
+                        {task.title}
+                      </p>
+
+                      <p className="mt-0.5 text-xs capitalize text-[#667085]">
+                        {task.status
+                          .replaceAll('_', ' ')
+                          .toLowerCase()}
+                      </p>
+                    </div>
+
+                    <span
+                      aria-hidden="true"
+                      className="text-gray-400"
+                    >
+                      ›
+                    </span>
+                  </button>
+                ))
+              )}
+            </div>
+
+            {/* Fixed progress section */}
+            <div className="mt-3 shrink-0 border-t border-gray-200 pt-3">
+              <div className="flex items-center justify-between">
+                <h2 className="text-sm font-semibold">
+                  Overall progress
+                </h2>
+
+                <span className="text-sm font-semibold text-blue-600">
+                  {isLoading ? '—' : `${completionRate}%`}
+                </span>
+              </div>
+
+              <div
+                role="progressbar"
+                aria-label="Task completion"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={
+                  isLoading ? undefined : completionRate
+                }
+                className="mt-2 h-1.5 overflow-hidden rounded-full bg-blue-50"
+              >
+                <div
+                  className="h-full rounded-full bg-[#155DFB] transition-all"
+                  style={{
+                    width: `${completionRate}%`,
+                  }}
+                />
+              </div>
+
+              <p className="mt-2 text-xs text-[#667085]">
+                {completedTasks} of {totalTasks} tasks completed
+              </p>
+            </div>
+          </section>
+        </aside>
+
+        {/* Right task workspace */}
+        <section className="tf-panel tf-task-column p-4 sm:p-5">
+
+          {/* Fixed heading and filters */}
+          <div className="shrink-0">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <h2 className="text-xl font-semibold tracking-tight">
+                  My tasks
+                </h2>
+
+                <p className="mt-1 text-xs text-[#667085]">
+                  Focus on what matters.
+                </p>
+              </div>
+
+              <span className="text-xs text-[#667085]">
+                {isLoading
+                  ? 'Loading...'
+                  : `${filteredTasks.length} of ${totalTasks} tasks`}
+              </span>
+            </div>
+
+            {!isLoading && tasks.length > 0 && (
+              <div className="mt-3">
+                <TaskFilters
+                  filters={filters}
+                  onChange={setFilters}
+                  onReset={() => setFilters(defaultFilters)}
+                />
+              </div>
+            )}
+          </div>
+
+          {/* Scrollable task content */}
+          <div className="tf-task-scroll mt-3 space-y-3">
+
+            {/* Temporary success or error message */}
+            {showNotification && (
+              <div
+                role={error ? 'alert' : 'status'}
+                className={`flex items-center justify-between gap-3 rounded-lg px-3 py-2 text-xs ${
+                  error
+                    ? 'bg-red-50 text-red-700'
+                    : 'bg-emerald-50 text-emerald-700'
+                }`}
+              >
+                <div className="flex min-w-0 items-center gap-2">
+                  <span
+                    aria-hidden="true"
+                    className="font-bold"
+                  >
+                    {error ? '!' : '✓'}
+                  </span>
+
+                  <span className="break-words">
+                    {notification}
+                  </span>
+                </div>
+
+                <button
+                  type="button"
+                  aria-label="Dismiss notification"
+                  onClick={() =>
+                    setDismissedMessage(notificationKey)
+                  }
+                  className="shrink-0 px-1 text-lg leading-none"
+                >
+                  ×
+                </button>
+              </div>
+            )}
+
+            {/* Persistent overdue reminder */}
+            {overdueTasks > 0 && (
+              <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">
+                {overdueTasks} overdue{' '}
+                {overdueTasks === 1
+                  ? 'task needs'
+                  : 'tasks need'}{' '}
+                your attention.
+              </p>
+            )}
+
+            {/* Loading state */}
+            {isLoading ? (
+              <div role="status" className="space-y-3">
+                {[1, 2, 3].map((item) => (
+                  <div
+                    key={item}
+                    className="animate-pulse rounded-xl border border-gray-100 p-5"
+                  >
+                    <div className="h-4 w-2/3 rounded bg-gray-100" />
+                    <div className="mt-3 h-3 w-1/2 rounded bg-gray-100" />
+                    <div className="mt-4 h-3 w-1/4 rounded bg-gray-100" />
+                  </div>
+                ))}
+
+                <p className="sr-only">
+                  Loading tasks...
+                </p>
+              </div>
+            ) : tasks.length === 0 ? (
+              <div className="rounded-xl border border-dashed border-gray-200 bg-[#F8FAFC] p-8 text-center">
+                <h3 className="font-semibold">
+                  {error
+                    ? 'Unable to load tasks'
+                    : 'No tasks yet'}
+                </h3>
+
+                <p className="mt-2 text-sm text-[#667085]">
+                  {error
+                    ? 'Try refreshing your task list.'
+                    : 'Create your first task to get started.'}
+                </p>
+
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => {
+                    if (error) {
+                      refreshTasks();
+                    } else {
+                      handleCreate();
+                    }
+                  }}
+                  className="tf-button mt-4"
+                >
+                  {error ? 'Try again' : '+ New task'}
+                </button>
+              </div>
+            ) : filteredTasks.length === 0 ? (
+              <div className="rounded-xl bg-[#F8FAFC] p-8 text-center">
+                <h3 className="font-semibold">
+                  No matching tasks
+                </h3>
+
+                <p className="mt-2 text-sm text-[#667085]">
+                  Try changing your search or filters.
+                </p>
+
+                <button
+                  type="button"
+                  onClick={() => setFilters(defaultFilters)}
+                  className="tf-button-secondary mt-4"
+                >
+                  Clear filters
+                </button>
+              </div>
+            ) : (
+              filteredTasks.map((task) => (
                 <TaskCard
                   key={task.id}
                   task={task}
-                  disabled={
-                    busy || showForm || !!deletingTask
-                  }
-                  onView={(task) => void handleView(task)}
+                  disabled={busy}
+                  onView={handleView}
                   onEdit={handleEdit}
                   onDelete={handleDelete}
                   onStatusChange={(id, status) =>
                     void handleStatusChange(id, status)
                   }
                 />
-              ))}
-            </div>
+              ))
+            )}
+          </div>
+        </section>
+      </div>
+
+      {/* Create / Edit popup */}
+      {(activeModal?.type === 'create' ||
+        activeModal?.type === 'edit') && (
+        <TaskModal
+          key={activeModal.type}
+          title={
+            activeModal.type === 'edit'
+              ? 'Edit task'
+              : 'Create a task'
+          }
+          description={
+            activeModal.type === 'edit'
+              ? 'Update your task information.'
+              : 'Add a new task to your workspace.'
+          }
+          busy={isSubmitting}
+          onClose={closeModal}
+        >
+          {error && (
+            <p role="alert" className="auth-error mb-4">
+              {error}
+            </p>
           )}
-        </div>
+
+          <TaskForm
+            key={
+              activeModal.type === 'edit'
+                ? activeModal.task.id
+                : 'new-task'
+            }
+            task={
+              activeModal.type === 'edit'
+                ? activeModal.task
+                : undefined
+            }
+            initialDueDate={
+              activeModal.type === 'create'
+                ? activeModal.dueDate
+                : undefined
+            }
+            isSubmitting={isSubmitting}
+            onSubmit={handleFormSubmit}
+            onCancel={closeModal}
+          />
+        </TaskModal>
+      )}
+
+      {/* Instant task details */}
+      {activeModal?.type === 'view' && (
+        <TaskModal
+          key="view-task"
+          title="Task details"
+          description="View and manage your task."
+          onClose={closeModal}
+        >
+          <TaskDetails
+            task={activeModal.task}
+            onClose={closeModal}
+            onEdit={handleEdit}
+            onDelete={handleDelete}
+          />
+        </TaskModal>
+      )}
+
+      {/* Delete confirmation */}
+      {activeModal?.type === 'delete' && (
+        <TaskModal
+          key="delete-task"
+          title="Delete task?"
+          description="This action cannot be undone."
+          busy={isSubmitting}
+          onClose={closeModal}
+        >
+          {error && (
+            <p role="alert" className="auth-error mb-4">
+              {error}
+            </p>
+          )}
+
+          <div className="flex items-start gap-3 rounded-xl border border-red-100 bg-red-50 p-4">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-red-100 text-xl text-red-600">
+              !
+            </span>
+
+            <div className="min-w-0">
+              <p className="break-words text-sm font-semibold text-red-900">
+                {activeModal.task.title}
+              </p>
+
+              <p className="mt-1 text-xs leading-5 text-red-700">
+                This task will be permanently removed
+                from your workspace.
+              </p>
+            </div>
+          </div>
+
+          <div className="mt-5 flex flex-wrap justify-end gap-2">
+            <button
+              type="button"
+              disabled={isSubmitting}
+              onClick={closeModal}
+              className="tf-button-secondary"
+            >
+              Cancel
+            </button>
+
+            <button
+              type="button"
+              disabled={isSubmitting}
+              onClick={() => void handleConfirmDelete()}
+              className="rounded-xl bg-red-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-50"
+            >
+              {isSubmitting
+                ? 'Deleting...'
+                : 'Delete task'}
+            </button>
+          </div>
+        </TaskModal>
       )}
     </div>
   );
