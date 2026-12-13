@@ -6,6 +6,7 @@ import Link from 'next/link';
 
 import { LoginUseCase } from '../../application/login.use-case';
 import { SupabaseAuthRepository } from '../../infrastructure/supabase/auth.repository';
+import { PasswordInput } from './password-input';
 
 export function LoginForm() {
   const router = useRouter();
@@ -15,8 +16,13 @@ export function LoginForm() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(
+    event: FormEvent<HTMLFormElement>,
+  ) {
     event.preventDefault();
+
+    if (loading) return;
+
     setError('');
     setLoading(true);
 
@@ -40,63 +46,57 @@ export function LoginForm() {
   }
 
   return (
-    <div className="w-full max-w-md rounded-2xl border border-gray-200 bg-white p-8 shadow-sm">
-      <h1 className="text-3xl font-bold text-gray-900">
-        Welcome back
-      </h1>
+    <div className="w-full">
+      <div className="text-center">
+        <h1 className="text-4xl font-semibold tracking-tight text-[#101828]">
+          Welcome back!
+        </h1>
 
-      <p className="mt-2 text-sm text-gray-500">
-        Sign in to manage your tasks.
-      </p>
+        <p className="mt-3 text-sm leading-6 text-[#667085]">
+          Your day, beautifully organized.
+          <br />
+          Sign in to continue.
+        </p>
+      </div>
 
-      <form onSubmit={handleSubmit} className="mt-8 space-y-5">
+      <form
+        onSubmit={handleSubmit}
+        aria-busy={loading}
+        className="mt-7 space-y-4"
+      >
         <div>
-          <label
-            htmlFor="email"
-            className="mb-2 block text-sm font-medium text-gray-700"
-          >
+          <label htmlFor="email" className="auth-label">
             Email address
           </label>
 
           <input
             id="email"
+            name="email"
             type="email"
             value={email}
-            onChange={(event) => setEmail(event.target.value)}
+            onChange={(event) =>
+              setEmail(event.target.value)
+            }
             autoComplete="email"
-            required
-            disabled={loading}
             placeholder="you@example.com"
-            className="w-full rounded-lg border border-gray-300 px-4 py-3 text-gray-900 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
-          />
-        </div>
-
-        <div>
-          <label
-            htmlFor="password"
-            className="mb-2 block text-sm font-medium text-gray-700"
-          >
-            Password
-          </label>
-
-          <input
-            id="password"
-            type="password"
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-            autoComplete="current-password"
             required
             disabled={loading}
-            placeholder="Enter your password"
-            className="w-full rounded-lg border border-gray-300 px-4 py-3 text-gray-900 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
+            className="tf-input"
           />
         </div>
+
+        <PasswordInput
+          id="password"
+          label="Password"
+          value={password}
+          onChange={setPassword}
+          placeholder="Enter your password"
+          autoComplete="current-password"
+          disabled={loading}
+        />
 
         {error && (
-          <p
-            role="alert"
-            className="rounded-lg bg-red-50 p-3 text-sm text-red-600"
-          >
+          <p role="alert" className="auth-error">
             {error}
           </p>
         )}
@@ -104,19 +104,24 @@ export function LoginForm() {
         <button
           type="submit"
           disabled={loading}
-          className="w-full rounded-lg bg-blue-600 px-4 py-3 font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+          className="tf-button w-full"
         >
+          {loading && (
+            <span
+              aria-hidden="true"
+              className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white"
+            />
+          )}
+
           {loading ? 'Signing in...' : 'Sign in'}
         </button>
       </form>
 
-      <p className="mt-6 text-center text-sm text-gray-600">
-        Don&apos;t have an account?{' '}
-        <Link
-          href="/register"
-          className="font-semibold text-blue-600 hover:underline"
-        >
-          Create account
+      <p className="mt-7 text-center text-sm text-[#667085]">
+        New to TaskFlow?{' '}
+
+        <Link href="/register" className="auth-link">
+          Create an account
         </Link>
       </p>
     </div>

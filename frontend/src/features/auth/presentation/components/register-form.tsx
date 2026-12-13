@@ -6,22 +6,31 @@ import Link from 'next/link';
 
 import { RegisterUseCase } from '../../application/register.use-case';
 import { SupabaseAuthRepository } from '../../infrastructure/supabase/auth.repository';
+import { PasswordInput } from './password-input';
 
 export function RegisterForm() {
   const router = useRouter();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] =
+    useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(
+    event: FormEvent<HTMLFormElement>,
+  ) {
     event.preventDefault();
+
+    if (loading) return;
+
     setError('');
 
     if (password.length < 8) {
-      setError('Password must contain at least 8 characters.');
+      setError(
+        'Password must contain at least 8 characters.',
+      );
       return;
     }
 
@@ -34,9 +43,14 @@ export function RegisterForm() {
 
     try {
       const repository = new SupabaseAuthRepository();
-      const registerUseCase = new RegisterUseCase(repository);
 
-      await registerUseCase.execute(email.trim(), password);
+      const registerUseCase =
+        new RegisterUseCase(repository);
+
+      await registerUseCase.execute(
+        email.trim(),
+        password,
+      );
 
       router.replace('/dashboard');
       router.refresh();
@@ -51,89 +65,76 @@ export function RegisterForm() {
     }
   }
 
-  const inputClass =
-    'w-full rounded-lg border border-gray-300 px-4 py-3 text-gray-900 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100';
-
   return (
-    <div className="w-full max-w-md rounded-2xl border border-gray-200 bg-white p-8 shadow-sm">
-      <h1 className="text-3xl font-bold text-gray-900">
-        Create account
-      </h1>
+    <div className="w-full">
+      <div className="text-center">
+        <h1 className="text-4xl font-semibold tracking-tight text-[#101828]">
+          Create account
+        </h1>
 
-      <p className="mt-2 text-sm text-gray-500">
-        Get started with TaskFlow.
-      </p>
+        <p className="mt-3 text-sm leading-6 text-[#667085]">
+          A simpler way to manage your day.
+          <br />
+          Get started with TaskFlow.
+        </p>
+      </div>
 
-      <form onSubmit={handleSubmit} className="mt-8 space-y-5">
+      <form
+        onSubmit={handleSubmit}
+        aria-busy={loading}
+        className="mt-6 space-y-4"
+      >
         <div>
-          <label
-            htmlFor="email"
-            className="mb-2 block text-sm font-medium text-gray-700"
-          >
+          <label htmlFor="email" className="auth-label">
             Email address
           </label>
 
           <input
             id="email"
+            name="email"
             type="email"
             value={email}
-            onChange={(event) => setEmail(event.target.value)}
+            onChange={(event) =>
+              setEmail(event.target.value)
+            }
             autoComplete="email"
             placeholder="you@example.com"
             required
             disabled={loading}
-            className={inputClass}
+            className="tf-input"
           />
         </div>
 
         <div>
-          <label
-            htmlFor="password"
-            className="mb-2 block text-sm font-medium text-gray-700"
-          >
-            Password
-          </label>
-
-          <input
+          <PasswordInput
             id="password"
-            type="password"
+            label="Password"
             value={password}
-            onChange={(event) => setPassword(event.target.value)}
+            onChange={setPassword}
+            placeholder="Create a password"
             autoComplete="new-password"
-            placeholder="At least 8 characters"
             minLength={8}
-            required
             disabled={loading}
-            className={inputClass}
           />
+
+          <p className="mt-1.5 text-xs text-[#667085]">
+            Use at least 8 characters.
+          </p>
         </div>
 
-        <div>
-          <label
-            htmlFor="confirmPassword"
-            className="mb-2 block text-sm font-medium text-gray-700"
-          >
-            Confirm password
-          </label>
-
-          <input
-            id="confirmPassword"
-            type="password"
-            value={confirmPassword}
-            onChange={(event) => setConfirmPassword(event.target.value)}
-            autoComplete="new-password"
-            placeholder="Confirm your password"
-            required
-            disabled={loading}
-            className={inputClass}
-          />
-        </div>
+        <PasswordInput
+          id="confirmPassword"
+          label="Confirm password"
+          value={confirmPassword}
+          onChange={setConfirmPassword}
+          placeholder="Confirm your password"
+          autoComplete="new-password"
+          minLength={8}
+          disabled={loading}
+        />
 
         {error && (
-          <p
-            role="alert"
-            className="rounded-lg bg-red-50 p-3 text-sm text-red-600"
-          >
+          <p role="alert" className="auth-error">
             {error}
           </p>
         )}
@@ -141,18 +142,25 @@ export function RegisterForm() {
         <button
           type="submit"
           disabled={loading}
-          className="w-full rounded-lg bg-blue-600 px-4 py-3 font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+          className="tf-button w-full"
         >
-          {loading ? 'Creating account...' : 'Create account'}
+          {loading && (
+            <span
+              aria-hidden="true"
+              className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white"
+            />
+          )}
+
+          {loading
+            ? 'Creating account...'
+            : 'Create account'}
         </button>
       </form>
 
-      <p className="mt-6 text-center text-sm text-gray-600">
+      <p className="mt-6 text-center text-sm text-[#667085]">
         Already have an account?{' '}
-        <Link
-          href="/login"
-          className="font-semibold text-blue-600 hover:underline"
-        >
+
+        <Link href="/login" className="auth-link">
           Sign in
         </Link>
       </p>
