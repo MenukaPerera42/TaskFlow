@@ -568,13 +568,6 @@ Changes are committed to separate branches and integrated through GitHub pull re
 - Advanced task management features
 - Production monitoring and logging
 
-## Author
-
-Menuka Perera
-
-Intern Software Developer
-
-Kangaro Tech - Developer Internship Training Programme
 
 ## Project Purpose
 
