@@ -1,49 +1,42 @@
+
 # TaskFlow – REST API Design
 
 ## 1. Introduction
 
-TaskFlow is a personal task management application that allows registered users to manage their daily tasks.
+TaskFlow uses REST APIs to communicate between the Next.js frontend and the NestJS backend.
 
-I plan to use REST APIs for communication between the Next.js frontend and the NestJS backend.
+The API supports authenticated task management, input validation, resource ownership, database operations, and consistent error handling.
 
-The API will support secure authentication, task management, input validation, error handling, and access control.
-
-The API design will follow Clean Architecture principles and the existing database design.
+The backend follows Clean Architecture principles to separate HTTP handling, application logic, domain models, and infrastructure implementations.
 
 ## 2. API Design Objectives
 
-The main objectives of my API design are:
-
-- Provide clear communication between frontend and backend.
-- Support all required CRUD operations.
+- Provide clear frontend and backend communication.
+- Support task CRUD operations.
 - Protect personal task information.
-- Maintain consistent request and response formats.
-- Provide appropriate HTTP status codes.
+- Maintain consistent API response formats.
 - Validate incoming requests.
 - Prevent unauthorized resource access.
-- Separate API handling from business logic.
+- Separate HTTP handling from application logic.
 - Support maintainability and testing.
-- Avoid unnecessary API endpoints.
 
 ## 3. API Configuration
 
-| Item | Details |
+| Property | Value |
 |---|---|
-| API Architecture | REST |
+| Architecture | REST |
 | Data Format | JSON |
 | Frontend URL | http://localhost:3000 |
 | Backend URL | http://localhost:3001 |
 | API Base URL | http://localhost:3001/api |
 | Authentication | Supabase Auth |
 | Token Type | JWT Bearer Token |
-| Authorization | Resource ownership |
+| Authorization | Resource Ownership |
 | Backend Framework | NestJS |
 | ORM | Prisma |
 | Database | Supabase PostgreSQL |
 
-The frontend and backend will run separately during local development.
-
-The NestJS backend will handle task management requests and communicate with the database through Prisma ORM.
+The frontend and backend run as separate applications during local development.
 
 ## 4. API Architecture
 
@@ -51,14 +44,16 @@ The NestJS backend will handle task management requests and communicate with the
 flowchart TD
     F[Next.js Frontend]
     G[Authentication Guard]
+    A[Supabase Auth]
     C[Task Controller]
     U[Application Use Case]
-    R[Repository Interface]
+    R[Repository Contract]
     I[Prisma Repository]
     P[Prisma ORM]
     D[(Supabase PostgreSQL)]
 
     F --> G
+    G --> A
     G --> C
     C --> U
     U --> R
@@ -67,39 +62,42 @@ flowchart TD
     P --> D
 ```
 
-The authentication guard will verify the access token.
+The authentication guard verifies the authenticated user.
 
-The controller will receive and validate the HTTP request.
+The controller receives HTTP requests and calls the appropriate application use case.
 
-The application use case will execute the required business logic.
+Application use cases coordinate business operations through repository contracts.
 
-The repository implementation will handle database operations.
+The Prisma repository implementation performs database operations.
 
-The domain and application layers will remain independent of HTTP and Prisma-specific implementation details.
+NestJS dependency injection connects application logic with infrastructure implementations.
 
-## 5. Authentication Design
+## 5. Authentication
 
-I plan to use Supabase Auth for user registration, login, logout, and session management.
+TaskFlow uses Supabase Auth for authentication and session management.
 
-Authentication operations will be handled through the frontend authentication adapter.
-
-NestJS will not implement a separate password storage or token issuance system.
+The backend does not implement a separate password storage or token issuance system.
 
 ### 5.1 Authentication Operations
 
-| Operation | Provider | Description |
-|---|---|---|
-| Register | Supabase Auth | Create a new user account |
-| Login | Supabase Auth | Authenticate using email and password |
-| Logout | Supabase Auth | End the application session |
-| Refresh Session | Supabase Auth | Refresh expired or expiring access tokens |
-| Verify Identity | NestJS and Supabase Auth | Verify the access token for protected requests |
+| Operation | Provider |
+|---|---|
+| User Registration | Supabase Auth |
+| User Login | Supabase Auth |
+| User Logout | Supabase Auth |
+| Session Management | Supabase Auth |
+| Token Refresh | Supabase Auth |
+| Update Display Name | Supabase Auth |
+| Change Password | Supabase Auth |
+| Verify User Identity | NestJS and Supabase Auth |
+
+Registration, login, logout, and profile operations are handled through the frontend authentication integration rather than custom NestJS endpoints.
 
 ### 5.2 Registration
 
-Users will register using an email address and password.
+Users create an account using an email address and password.
 
-Example registration input:
+Example authentication input:
 
 ```json
 {
@@ -108,42 +106,37 @@ Example registration input:
 }
 ```
 
-This example represents the data passed to the authentication provider, not a custom NestJS endpoint.
+Supabase Auth manages account creation and password storage.
 
-The application will handle successful registration and registration errors.
+The local testing environment uses disabled email confirmation.
 
-If email confirmation is enabled, the user must complete the required verification before accessing protected resources.
-
-The authentication provider will manage password storage and verification.
+This configuration should be reviewed before production deployment.
 
 ### 5.3 Login
 
-Users will provide their email address and password.
+Users authenticate using their registered email address and password.
 
-Example login input:
+After successful authentication, Supabase provides an authentication session containing access and refresh tokens.
 
-```json
-{
-  "email": "user@example.com",
-  "password": "ExamplePassword123!"
-}
-```
+The frontend uses the access token when communicating with protected NestJS endpoints.
 
-After successful authentication, Supabase Auth will provide the authenticated user's session.
+Invalid login attempts display appropriate authentication feedback.
 
-The session will contain an access token and refresh token.
+### 5.4 Profile Management
 
-The frontend will use the access token when communicating with protected NestJS endpoints.
+Profile operations are performed through Supabase Auth.
 
-Invalid login attempts will display a suitable error message.
+Supported operations include:
 
-### 5.4 Logout
+- Updating the user's display name.
+- Changing the user's password.
+- Verifying the current password during password changes.
 
-When the user logs out, the application will end the current authentication session, clear application authentication state, and redirect the user to the login page.
+Display names are stored in user metadata.
 
-The application will stop sending authenticated task requests after logout.
+User metadata is not used as a trusted authorization mechanism.
 
-Previously issued access tokens may remain valid until their expiry time. Immediate token revocation is not included in the initial implementation unless separately required.
+The application does not expose separate NestJS endpoints for these operations.
 
 ### 5.5 Authentication Flow
 
@@ -155,93 +148,163 @@ sequenceDiagram
     participant API as NestJS
     participant DB as PostgreSQL
 
-    User->>UI: Enter email and password
+    User->>UI: Enter login credentials
     UI->>Auth: Authenticate user
     Auth-->>UI: Authentication session
     UI->>API: Request with access token
-    API->>Auth: Verify token
-    Auth-->>API: Verified user identity
-    API->>DB: Query tasks through Prisma
-    DB-->>API: User-owned tasks
+    API->>Auth: Verify user identity
+    Auth-->>API: Verified user
+    API->>DB: Retrieve user-owned tasks
+    DB-->>API: Task records
     API-->>UI: JSON response
-    UI-->>User: Display task information
+    UI-->>User: Display personal tasks
 ```
 
-## 6. API Authentication Headers
+### 5.6 Logout
 
-All task management endpoints will require an authenticated user.
+When a user signs out, Supabase Auth handles session termination.
 
-Example request headers:
+The frontend redirects the user to the login page.
+
+Protected application routes require an authenticated session.
+
+Previously issued tokens must not be assumed to become invalid immediately in every authentication configuration.
+
+### 5.7 Session Refresh
+
+Supabase Auth provides access-token and refresh-token management.
+
+The frontend integrates Supabase session handling with Next.js.
+
+Dedicated end-to-end verification of automatic token refresh remains outstanding.
+
+## 6. Authentication Headers
+
+Protected NestJS endpoints require a valid Supabase access token.
 
 ```http
 Authorization: Bearer ACCESS_TOKEN
 Content-Type: application/json
 ```
 
-The Content-Type header will be required for requests containing JSON bodies.
+The Content-Type header is used when sending a JSON request body.
 
-ACCESS_TOKEN is a placeholder for a valid Supabase access token.
+ACCESS_TOKEN represents a valid Supabase access token.
 
-The backend will verify the token before executing protected application operations.
+The backend verifies the token before executing protected operations.
 
-Missing, expired, or invalid tokens will result in an appropriate authentication error.
+The authenticated user ID is obtained from the verified identity.
 
-The backend will obtain the user ID from the verified authentication identity.
+The frontend cannot provide a trusted task owner ID.
 
-The frontend must not provide a trusted user ID in the task request body.
+Passwords, access tokens, refresh tokens, and database credentials must not be included in application logs or committed to GitHub.
 
 ## 7. API Endpoint Overview
 
-| Method | Endpoint | Authentication Required | Purpose |
+| Method | Endpoint | Protected | Purpose |
 |---|---|---|---|
+| GET | /api | No | Server availability check |
+| GET | /api/auth/me | Yes | Retrieve authenticated user identity |
 | POST | /api/tasks | Yes | Create a task |
 | GET | /api/tasks | Yes | Retrieve personal tasks |
-| GET | /api/tasks/:id | Yes | Retrieve individual task details |
-| PATCH | /api/tasks/:id | Yes | Update an existing task |
-| DELETE | /api/tasks/:id | Yes | Delete an existing task |
+| GET | /api/tasks/:id | Yes | Retrieve task details |
+| PATCH | /api/tasks/:id | Yes | Update a task |
+| DELETE | /api/tasks/:id | Yes | Delete a task |
 
-The id parameter represents the unique UUID of a task.
+The id parameter represents a task UUID.
 
-Registration, login, and logout will be handled through Supabase Auth rather than additional NestJS authentication endpoints.
+The JSON examples in this document illustrate the API contract. Generated identifiers, timestamps, and response messages may differ in actual responses.
 
-## 8. Task Data Model
+## 8. Server Availability Check
 
-The API will use camelCase naming conventions.
+### Endpoint
 
-The database will use snake_case naming conventions.
+GET /api
 
-| API Property | Database Column | Data Type |
+### Authentication
+
+Not required.
+
+### Successful Response
+
+HTTP 200 OK
+
+```text
+Hello World!
+```
+
+This endpoint verifies basic backend availability.
+
+It does not verify database connectivity or the availability of every external service.
+
+## 9. Get Authenticated User
+
+### Endpoint
+
+GET /api/auth/me
+
+### Authentication
+
+Required.
+
+### Description
+
+Returns information about the currently authenticated user after verifying the supplied access token.
+
+### Request Headers
+
+```http
+Authorization: Bearer ACCESS_TOKEN
+```
+
+### Expected Status Codes
+
+| Status | Description |
+|---|---|
+| 200 | Authenticated user information returned |
+| 401 | Missing or invalid access token |
+| 503 | Authentication service temporarily unavailable |
+
+## 10. Task Data Model
+
+The API uses camelCase property names, while the database uses snake_case column names.
+
+| API Property | Database Column | Type |
 |---|---|---|
-| id | id | UUID string |
+| id | id | UUID |
 | title | title | String |
 | description | description | String or null |
 | status | status | Enum |
 | priority | priority | Enum |
-| dueDate | due_date | Date string or null |
+| dueDate | due_date | Date or null |
 | createdAt | created_at | ISO 8601 timestamp |
 | updatedAt | updated_at | ISO 8601 timestamp |
 
-The user_id column will be maintained internally by the backend.
+The task owner is maintained internally through the user_id database column.
 
-The task owner ID does not need to be included in the public task response because users can only access their own tasks.
+The backend assigns task ownership using the authenticated user's verified identity.
 
-### 8.1 Task Status Values
+### 10.1 Task Status Values
 
 - PENDING
 - IN_PROGRESS
 - COMPLETED
 
-### 8.2 Task Priority Values
+### 10.2 Task Priority Values
 
 - LOW
 - MEDIUM
 - HIGH
 
-## 9. Create Task
+## 11. Create Task
 
 ### Endpoint
 
 POST /api/tasks
+
+### Authentication
+
+Required.
 
 ### Description
 
@@ -251,11 +314,11 @@ Creates a new task belonging to the authenticated user.
 
 ```json
 {
-  "title": "Complete TaskFlow assignment",
-  "description": "Develop and test the task management application.",
+  "title": "Complete project documentation",
+  "description": "Review and update the final documentation.",
   "status": "PENDING",
   "priority": "HIGH",
-  "dueDate": "2026-12-13"
+  "dueDate": "2026-12-15"
 }
 ```
 
@@ -269,11 +332,11 @@ Creates a new task belonging to the authenticated user.
 | priority | No | Task priority |
 | dueDate | No | Expected completion date |
 
-The default task status will be PENDING.
+The default task status is PENDING.
 
-The default task priority will be MEDIUM.
+The default task priority is MEDIUM.
 
-The backend will automatically generate the task ID and assign the authenticated user as the task owner.
+The backend assigns the authenticated user as the task owner.
 
 ### Successful Response
 
@@ -282,16 +345,16 @@ HTTP 201 Created
 ```json
 {
   "success": true,
-  "message": "Task created successfully.",
+  "message": "Task created successfully",
   "data": {
     "id": "550e8400-e29b-41d4-a716-446655440000",
-    "title": "Complete TaskFlow assignment",
-    "description": "Develop and test the task management application.",
+    "title": "Complete project documentation",
+    "description": "Review and update the final documentation.",
     "status": "PENDING",
     "priority": "HIGH",
-    "dueDate": "2026-12-13",
-    "createdAt": "2026-12-08T08:00:00Z",
-    "updatedAt": "2026-12-08T08:00:00Z"
+    "dueDate": "2026-12-15",
+    "createdAt": "2026-12-14T06:00:00.000Z",
+    "updatedAt": "2026-12-14T06:00:00.000Z"
   }
 }
 ```
@@ -301,18 +364,21 @@ HTTP 201 Created
 - 400 Bad Request
 - 401 Unauthorized
 - 500 Internal Server Error
+- 503 Service Unavailable
 
-## 10. Get All Tasks
+## 12. Get All Tasks
 
 ### Endpoint
 
 GET /api/tasks
 
+### Authentication
+
+Required.
+
 ### Description
 
-Retrieves all tasks belonging to the authenticated user.
-
-Tasks will be sorted by creation date, with the newest tasks displayed first.
+Retrieves tasks belonging to the authenticated user.
 
 ### Request Body
 
@@ -325,54 +391,63 @@ HTTP 200 OK
 ```json
 {
   "success": true,
-  "message": "Tasks retrieved successfully.",
+  "message": "Tasks retrieved successfully",
   "data": [
     {
       "id": "550e8400-e29b-41d4-a716-446655440000",
-      "title": "Complete TaskFlow assignment",
-      "description": "Develop and test the task management application.",
+      "title": "Complete project documentation",
+      "description": "Review and update the final documentation.",
       "status": "PENDING",
       "priority": "HIGH",
-      "dueDate": "2026-12-13",
-      "createdAt": "2026-12-08T08:00:00Z",
-      "updatedAt": "2026-12-08T08:00:00Z"
+      "dueDate": "2026-12-15",
+      "createdAt": "2026-12-14T06:00:00.000Z",
+      "updatedAt": "2026-12-14T06:00:00.000Z"
     }
   ]
 }
 ```
 
-### Empty Response
+### Empty Task List
 
-If the user does not have any tasks, the API will return HTTP 200 OK with an empty array.
+HTTP 200 OK
 
 ```json
 {
   "success": true,
-  "message": "Tasks retrieved successfully.",
+  "message": "Tasks retrieved successfully",
   "data": []
 }
 ```
 
-An empty task list is not an application error.
+An empty task list is a successful response, not an application error.
+
+The frontend performs additional searching, filtering, sorting, and dashboard calculations using the retrieved tasks.
 
 ### Possible Error Responses
 
 - 401 Unauthorized
 - 500 Internal Server Error
+- 503 Service Unavailable
 
-## 11. Get Individual Task
+## 13. Get Individual Task
 
 ### Endpoint
 
 GET /api/tasks/:id
 
+### Authentication
+
+Required.
+
 ### Example Request
 
+```http
 GET /api/tasks/550e8400-e29b-41d4-a716-446655440000
+```
 
 ### Description
 
-Retrieves the details of a specific task belonging to the authenticated user.
+Retrieves a specific task belonging to the authenticated user.
 
 ### Successful Response
 
@@ -381,23 +456,21 @@ HTTP 200 OK
 ```json
 {
   "success": true,
-  "message": "Task retrieved successfully.",
+  "message": "Task retrieved successfully",
   "data": {
     "id": "550e8400-e29b-41d4-a716-446655440000",
-    "title": "Complete TaskFlow assignment",
-    "description": "Develop and test the task management application.",
+    "title": "Complete project documentation",
+    "description": "Review and update the final documentation.",
     "status": "PENDING",
     "priority": "HIGH",
-    "dueDate": "2026-12-13",
-    "createdAt": "2026-12-08T08:00:00Z",
-    "updatedAt": "2026-12-08T08:00:00Z"
+    "dueDate": "2026-12-15",
+    "createdAt": "2026-12-14T06:00:00.000Z",
+    "updatedAt": "2026-12-14T06:00:00.000Z"
   }
 }
 ```
 
-If the task does not exist or belongs to another user, the API will return HTTP 404 Not Found.
-
-This prevents the application from unnecessarily revealing whether another user's task exists.
+If the task does not exist or belongs to another user, the API returns HTTP 404 Not Found.
 
 ### Possible Error Responses
 
@@ -405,23 +478,27 @@ This prevents the application from unnecessarily revealing whether another user'
 - 401 Unauthorized
 - 404 Not Found
 - 500 Internal Server Error
+- 503 Service Unavailable
 
-## 12. Update Task
+## 14. Update Task
 
 ### Endpoint
 
 PATCH /api/tasks/:id
 
+### Authentication
+
+Required.
+
 ### Description
 
-Updates an existing task belonging to the authenticated user.
-
-PATCH will allow users to update selected task fields without replacing the entire task record.
+Updates selected fields of an existing task belonging to the authenticated user.
 
 ### Request Body
 
 ```json
 {
+  "title": "Finalize project documentation",
   "status": "IN_PROGRESS",
   "priority": "HIGH"
 }
@@ -437,11 +514,11 @@ PATCH will allow users to update selected task fields without replacing the enti
 
 The request must contain at least one valid update field.
 
-Users will not be allowed to update the task ID, owner ID, creation timestamp, or modification timestamp directly.
+Omitted fields remain unchanged.
 
-An omitted field will remain unchanged.
+Optional description and due date values can be cleared using null.
 
-A null description or dueDate will remove the existing value from that optional field.
+Task ownership, task IDs, and system-managed timestamps cannot be changed directly.
 
 ### Successful Response
 
@@ -450,21 +527,19 @@ HTTP 200 OK
 ```json
 {
   "success": true,
-  "message": "Task updated successfully.",
+  "message": "Task updated successfully",
   "data": {
     "id": "550e8400-e29b-41d4-a716-446655440000",
-    "title": "Complete TaskFlow assignment",
-    "description": "Develop and test the task management application.",
+    "title": "Finalize project documentation",
+    "description": "Review and update the final documentation.",
     "status": "IN_PROGRESS",
     "priority": "HIGH",
-    "dueDate": "2026-12-13",
-    "createdAt": "2026-12-08T08:00:00Z",
-    "updatedAt": "2026-12-08T09:00:00Z"
+    "dueDate": "2026-12-15",
+    "createdAt": "2026-12-14T06:00:00.000Z",
+    "updatedAt": "2026-12-14T07:00:00.000Z"
   }
 }
 ```
-
-The updatedAt field will be updated automatically when task information changes.
 
 ### Status Update Example
 
@@ -474,7 +549,23 @@ The updatedAt field will be updated automatically when task information changes.
 }
 ```
 
-The same PATCH endpoint will be used for changing task status and priority.
+### Priority Update Example
+
+```json
+{
+  "priority": "LOW"
+}
+```
+
+The same PATCH endpoint supports task editing, status changes, and priority changes.
+
+### Clear Due Date Example
+
+```json
+{
+  "dueDate": null
+}
+```
 
 ### Possible Error Responses
 
@@ -482,12 +573,17 @@ The same PATCH endpoint will be used for changing task status and priority.
 - 401 Unauthorized
 - 404 Not Found
 - 500 Internal Server Error
+- 503 Service Unavailable
 
-## 13. Delete Task
+## 15. Delete Task
 
 ### Endpoint
 
 DELETE /api/tasks/:id
+
+### Authentication
+
+Required.
 
 ### Description
 
@@ -504,14 +600,14 @@ HTTP 200 OK
 ```json
 {
   "success": true,
-  "message": "Task deleted successfully.",
+  "message": "Task deleted successfully",
   "data": null
 }
 ```
 
-Deleting a task will not affect its owner account or other tasks.
+Deleting a task does not delete the user account or other task records.
 
-If the task does not exist or belongs to another user, the API will return HTTP 404 Not Found.
+If the selected task does not exist or belongs to another user, the API returns HTTP 404 Not Found.
 
 ### Possible Error Responses
 
@@ -519,304 +615,419 @@ If the task does not exist or belongs to another user, the API will return HTTP 
 - 401 Unauthorized
 - 404 Not Found
 - 500 Internal Server Error
+- 503 Service Unavailable
 
-## 14. Standard API Response Format
+## 16. Standard API Response Format
 
-I plan to maintain a consistent response structure for NestJS task APIs.
+The task API uses structured success and error responses.
 
-### 14.1 Successful Response
+### 16.1 Success Response
 
 ```json
 {
   "success": true,
-  "message": "Operation completed successfully.",
+  "message": "Operation completed successfully",
   "data": null
 }
 ```
 
-The data property may contain an object, an array, or null depending on the operation.
+The data property contains an object, array, or null depending on the operation.
 
-### 14.2 Error Response
+### 16.2 Error Response
 
 ```json
 {
   "success": false,
-  "message": "The request could not be completed.",
+  "message": "The request could not be completed",
   "error": {
     "code": "ERROR_CODE"
   }
 }
 ```
 
-Validation errors may contain additional field-level details.
+Validation failures may provide additional validation information.
 
-### 14.3 Validation Error Example
+The exact error message and details depend on the underlying exception and global exception filter.
 
-HTTP 400 Bad Request
-
-```json
-{
-  "success": false,
-  "message": "Validation failed.",
-  "error": {
-    "code": "VALIDATION_ERROR",
-    "details": [
-      {
-        "field": "title",
-        "message": "Task title is required."
-      }
-    ]
-  }
-}
-```
-
-### 14.4 Authentication Error Example
+### 16.3 Invalid Authentication Response
 
 HTTP 401 Unauthorized
 
+The following response was observed during invalid session testing:
+
 ```json
 {
   "success": false,
-  "message": "Authentication is required.",
+  "message": "Invalid access token",
   "error": {
     "code": "UNAUTHORIZED"
   }
 }
 ```
 
-### 14.5 Task Not Found Example
+### 16.4 Resource Not Found Response
 
 HTTP 404 Not Found
 
-```json
-{
-  "success": false,
-  "message": "Task not found.",
-  "error": {
-    "code": "TASK_NOT_FOUND"
-  }
-}
-```
+This response is used when a task does not exist or is not owned by the authenticated user.
 
-### 14.6 Internal Server Error Example
+### 16.5 Internal Server Error
 
 HTTP 500 Internal Server Error
 
-```json
-{
-  "success": false,
-  "message": "An unexpected error occurred.",
-  "error": {
-    "code": "INTERNAL_SERVER_ERROR"
-  }
-}
-```
+Unexpected backend failures return a safe error response.
 
-Internal database errors, stack traces, passwords, and authentication tokens will not be exposed in API responses.
+Internal stack traces, database credentials, and authentication tokens should not be exposed to API clients.
 
-Supabase Auth responses will be handled separately through the authentication adapter.
+### 16.6 Service Unavailable
 
-## 15. HTTP Status Codes
+HTTP 503 Service Unavailable
 
-| Status Code | Name | Usage |
+This response is used when an unexpected authentication service failure prevents identity verification.
+
+Service unavailability is handled differently from an invalid authentication session.
+
+The basic GET /api availability endpoint returns plain text rather than the standard task response envelope.
+
+## 17. HTTP Status Codes
+
+| Status | Name | Usage |
 |---|---|---|
 | 200 | OK | Successful retrieval, update, or deletion |
 | 201 | Created | Successful task creation |
-| 400 | Bad Request | Invalid input or task ID |
-| 401 | Unauthorized | Missing or invalid authentication |
-| 403 | Forbidden | Authenticated user lacks permission for an operation |
-| 404 | Not Found | Task is missing or not owned by the current user |
-| 429 | Too Many Requests | Request limit exceeded, where rate limiting applies |
+| 400 | Bad Request | Invalid request data or task ID |
+| 401 | Unauthorized | Missing, invalid, or revoked authentication |
+| 404 | Not Found | Task does not exist or is not owned by the user |
 | 500 | Internal Server Error | Unexpected backend failure |
+| 503 | Service Unavailable | Temporary authentication service failure |
 
-For task ownership failures, I will use 404 instead of 403 to avoid exposing the existence of another user's task.
+Task ownership failures return 404 instead of 403 to avoid exposing another user's resource existence.
 
-## 16. Input Validation
+## 18. Input Validation
 
-Frontend validation will improve the user experience.
+Frontend validation improves the user experience.
 
-Backend validation will enforce the application requirements and protect the database.
+Backend validation independently enforces API requirements.
 
 | Field | Validation Rule |
 |---|---|
-| Email | Valid email format |
-| Password | Meets the configured Supabase Auth password policy |
 | Task ID | Valid UUID |
-| Title | Required on creation, trimmed, non-blank, maximum 150 characters |
-| Description | Optional, maximum 2,000 characters |
-| Status | PENDING, IN_PROGRESS, or COMPLETED |
-| Priority | LOW, MEDIUM, or HIGH |
-| Due Date | Optional valid calendar date in YYYY-MM-DD format |
+| Title | Required, trimmed, non-blank, maximum 150 characters |
+| Description | Optional, maximum 2000 characters |
+| Status | Supported task status value |
+| Priority | Supported task priority value |
+| Due Date | Optional valid calendar date |
+| Email | Valid email format |
+| Password | Authentication provider and application password requirements |
 
-Past due dates will be allowed.
+Past due dates are allowed.
 
-Unknown or restricted task request fields will be rejected.
+Unknown or restricted request fields are rejected.
 
-Null values will not be accepted for required task fields.
+Required task fields must not contain null values.
 
-The application will use appropriate request DTOs and validation mechanisms in the NestJS presentation layer.
+The backend uses DTO validation and application-level validation to protect task operations.
 
-Important business rules will also be maintained in the domain and application layers.
+## 19. Authorization and Task Ownership
 
-## 17. Authorization and Task Ownership
+Every task belongs to exactly one authenticated user.
 
-Authentication verifies the identity of the user.
+The backend obtains the user identity from the verified access token.
 
-Authorization determines whether the user has permission to perform an operation.
-
-Each task must belong to exactly one authenticated user.
-
-The backend will apply the following authorization rules:
+The frontend cannot override task ownership.
 
 | Operation | Authorization Rule |
 |---|---|
-| Create Task | Assign the verified user as the task owner |
-| Get All Tasks | Retrieve only tasks owned by the verified user |
-| Get Individual Task | Check task ID and owner ID |
-| Update Task | Update only if task ID and owner ID match |
-| Delete Task | Delete only if task ID and owner ID match |
+| Create Task | Assign the authenticated user as the task owner |
+| Get All Tasks | Retrieve only tasks owned by the authenticated user |
+| Get Task Details | Match the task ID and authenticated user ID |
+| Update Task | Match the task ID and authenticated user ID |
+| Delete Task | Match the task ID and authenticated user ID |
 
-The user ID will be obtained from the verified authentication token.
+Ownership restrictions are included directly in database queries.
 
-The backend will never trust an owner ID provided by the frontend.
+Update and delete operations apply ownership conditions within the database operation.
 
-Ownership conditions will be included in database operations, especially updates and deletions.
+This prevents unauthorized users from accessing or modifying another user's tasks.
 
-Frontend route protection will not replace backend authorization.
+## 20. Invalid and Revoked Session Handling
 
-## 18. API Security
+The backend verifies authentication through Supabase Auth.
 
-I plan to apply the following security practices:
+During development, a revoked session could produce an AuthSessionMissingError that was incorrectly classified as a temporary service failure.
 
-- Verify authentication tokens before processing protected requests.
-- Validate token authenticity, expiry, and expected project identity.
-- Enforce task ownership for every protected operation.
-- Validate incoming request data.
-- Restrict unexpected request fields.
-- Configure CORS for the local frontend origin.
-- Keep database credentials on the backend.
-- Avoid exposing Supabase secret keys.
-- Avoid logging passwords and authentication tokens.
-- Return safe and meaningful error messages.
-- Restrict direct public access to task tables.
-- Use environment variables for sensitive configuration.
+This issue was corrected through pull request #6.
 
-Local development will use localhost URLs. HTTPS will be required if the application is deployed outside the local environment.
+The updated authentication service recognizes missing authentication sessions and returns an unauthorized response through the authentication guard.
 
-## 19. Clean Architecture Integration
+### Session Recovery Flow
 
-The API implementation will be organized according to Clean Architecture.
+```mermaid
+flowchart TD
+    A[Protected Task Request]
+    B[Verify Access Token]
+    C{Authentication Result}
+    D[Continue Operation]
+    E[HTTP 401 Unauthorized]
+    F[HTTP 503 Service Unavailable]
+    G[Clear Task State]
+    H[Attempt Local Session Cleanup]
+    I[Redirect to Login]
+    J[Display Temporary Error]
+
+    A --> B
+    B --> C
+    C -->|Valid Session| D
+    C -->|Invalid or Missing Session| E
+    C -->|Unexpected Service Failure| F
+    E --> G
+    G --> H
+    H --> I
+    F --> J
+```
+
+The frontend task repository converts authentication failures into a dedicated SessionExpiredError.
+
+The task management hook handles this error by:
+
+- Clearing previously loaded task state.
+- Preventing further task operations in the invalid session.
+- Attempting local session cleanup.
+- Redirecting the user to the login page.
+
+Temporary network or authentication service failures do not automatically trigger logout.
+
+## 21. Frontend Data Processing
+
+The backend returns tasks belonging to the authenticated user.
+
+The frontend performs additional task processing.
+
+| Feature | Implementation |
+|---|---|
+| Task Search | Frontend filtering |
+| Status Filter | Frontend filtering |
+| Priority Filter | Frontend filtering |
+| Due Date Sorting | Frontend sorting |
+| Creation Date Sorting | Frontend sorting |
+| Priority Sorting | Frontend sorting |
+| Title Sorting | Frontend sorting |
+| Calendar | Frontend date-based task selection |
+| Dashboard Statistics | Calculated from retrieved tasks |
+| Overdue Reminders | Frontend task state and due date comparison |
+| Completion Progress | Calculated from task status values |
+
+Separate backend endpoints are not required for these features in the current application.
+
+Server-side searching, filtering, sorting, and pagination may be considered for larger datasets.
+
+## 22. API Security
+
+The application includes the following API security measures:
+
+- Supabase access-token verification.
+- Backend-enforced task ownership.
+- Request DTO validation.
+- Restricted update fields.
+- User-specific database queries.
+- Prisma ORM integration.
+- CORS configuration for the frontend origin.
+- Backend-only database credentials.
+- Environment-based configuration.
+- Restricted direct access to the task table.
+- Safe exception handling.
+- Invalid session recovery.
+
+The backend does not trust a user ID supplied by the frontend as proof of ownership.
+
+Row Level Security and database access restrictions provide additional protection.
+
+However, privileged Prisma database connections may bypass Row Level Security. Therefore, backend ownership validation remains essential.
+
+The current application uses localhost URLs for local development.
+
+Production deployment requires HTTPS and additional security review.
+
+## 23. Clean Architecture Integration
 
 | Layer | Responsibility |
 |---|---|
-| Presentation | Controllers, authentication guards, HTTP DTOs and responses |
-| Application | Use cases, input and output models, repository interfaces |
-| Domain | Task entities, status, priority and business rules |
-| Infrastructure | Prisma repositories and Supabase token verification adapters |
+| Presentation | Controllers, guards, DTOs, and HTTP responses |
+| Application | Task management use cases and application logic |
+| Domain | Task models, business concepts, and repository contracts |
+| Infrastructure | Prisma persistence and Supabase integration |
 
-The controller will not directly perform database operations.
+Controllers delegate business operations to application use cases.
 
-Application use cases will not depend directly on NestJS controllers or Prisma implementations.
+Application logic uses repository abstractions.
 
-Repository interfaces will define the operations required by the application layer.
+Infrastructure implementations provide database access and authentication integration.
 
-Infrastructure implementations will provide the actual database access.
+NestJS dependency injection connects application operations with their implementations.
 
-Dependency injection will connect use cases with repository implementations.
+A global HTTP exception filter provides consistent error handling.
 
-## 20. Error Handling Strategy
+## 24. API Testing Strategy
 
-The backend will handle errors consistently.
+The API has been evaluated through manual API testing, application testing, authentication checks, and build verification.
 
-Application and domain errors will be converted into appropriate HTTP responses by the presentation layer.
+The following table describes the API test scenarios and their expected results.
 
-Validation errors will return suitable field-level messages.
-
-Authentication errors will prevent access to protected endpoints.
-
-Missing resources and task ownership failures will return a task-not-found response.
-
-Unexpected failures will return a safe internal server error message.
-
-The frontend will display appropriate feedback based on the API response.
-
-## 21. API Testing Plan
-
-I plan to use Postman and appropriate automated testing tools to verify the API.
+It is a test specification rather than a claim that every individual scenario has been independently verified.
 
 | Test ID | Scenario | Expected Result |
 |---|---|---|
 | API-01 | Create a valid task | 201 Created |
 | API-02 | Create task without title | 400 Bad Request |
-| API-03 | Create task with invalid status | 400 Bad Request |
-| API-04 | Create task with invalid priority | 400 Bad Request |
-| API-05 | Access API without a token | 401 Unauthorized |
-| API-06 | Access API with an invalid token | 401 Unauthorized |
-| API-07 | Access API with an expired token | 401 Unauthorized |
+| API-03 | Invalid task status | 400 Bad Request |
+| API-04 | Invalid task priority | 400 Bad Request |
+| API-05 | Request without token | 401 Unauthorized |
+| API-06 | Request with invalid token | 401 Unauthorized |
+| API-07 | Request with expired token | 401 Unauthorized |
 | API-08 | Retrieve personal tasks | 200 OK |
-| API-09 | Retrieve an empty task list | 200 OK with empty array |
-| API-10 | Retrieve a valid personal task | 200 OK |
-| API-11 | Retrieve a task using invalid UUID | 400 Bad Request |
-| API-12 | Retrieve a nonexistent task | 404 Not Found |
-| API-13 | Update a personal task | 200 OK |
+| API-09 | Retrieve empty task list | 200 OK |
+| API-10 | Retrieve valid personal task | 200 OK |
+| API-11 | Invalid task UUID | 400 Bad Request |
+| API-12 | Retrieve nonexistent task | 404 Not Found |
+| API-13 | Update personal task | 200 OK |
 | API-14 | Update task status | 200 OK |
-| API-15 | Submit an empty update request | 400 Bad Request |
+| API-15 | Submit empty update request | 400 Bad Request |
 | API-16 | Attempt to change task ownership | 400 Bad Request |
 | API-17 | Retrieve another user's task | 404 Not Found |
 | API-18 | Update another user's task | 404 Not Found |
 | API-19 | Delete another user's task | 404 Not Found |
-| API-20 | Delete a personal task | 200 OK |
-| API-21 | Retrieve a deleted task | 404 Not Found |
-| API-22 | Database operation failure | Safe server error response |
+| API-20 | Delete personal task | 200 OK |
+| API-21 | Retrieve deleted task | 404 Not Found |
+| API-22 | Unexpected database failure | Safe server error |
+| API-23 | Verify authenticated user | 200 OK |
+| API-24 | Request with revoked session | 401 Unauthorized |
+| API-25 | Authentication service failure | 503 Service Unavailable |
+| API-26 | Automatic access-token refresh | Session remains usable |
 
-At least two different user accounts will be used to verify task ownership and access restrictions.
+Multiple user accounts were used to evaluate task ownership and access restrictions.
 
-## 22. Naming Conventions
+Dedicated automatic token refresh verification remains outstanding.
 
-The following naming conventions will be followed:
+## 25. Manual API Verification
 
-- API endpoint names will use lowercase plural resource names.
-- HTTP methods will follow REST conventions.
-- JSON properties will use camelCase.
-- Enumeration values will use uppercase names.
-- Resource IDs will use UUID strings.
-- Due dates will use YYYY-MM-DD format.
-- Timestamps will use ISO 8601 UTC format.
+### Server Availability
 
-## 23. Optional Future API Improvements
+```bash
+curl -i http://localhost:3001/api
+```
 
-The following API improvements may be considered after completing all mandatory requirements:
+Expected status:
 
-- Task searching.
-- Task filtering by status and priority.
-- Task sorting options.
-- Pagination.
-- Dashboard statistics.
-- API documentation using Swagger or OpenAPI.
+```text
+HTTP/1.1 200 OK
+```
 
-These improvements are not part of the initial mandatory implementation.
+### Missing Authentication
 
-## 24. Design Decisions and Justifications
+```bash
+curl -i http://localhost:3001/api/tasks
+```
 
-| Decision | Reason |
+Expected status:
+
+```text
+HTTP/1.1 401 Unauthorized
+```
+
+### Invalid Authentication
+
+```bash
+curl -i http://localhost:3001/api/tasks \
+  -H "Authorization: Bearer invalid-token"
+```
+
+Expected status:
+
+```text
+HTTP/1.1 401 Unauthorized
+```
+
+### Authenticated Task Retrieval
+
+```bash
+curl -i http://localhost:3001/api/tasks \
+  -H "Authorization: Bearer ACCESS_TOKEN"
+```
+
+Replace ACCESS_TOKEN with a valid token from a dedicated test account.
+
+Do not include actual authentication tokens in documentation, screenshots, commits, or shared terminal logs.
+
+## 26. Automated Testing
+
+The backend uses Vitest.
+
+Available verification commands include:
+
+```bash
+npx tsc --noEmit
+npm run lint
+npm run test
+npm run build
+```
+
+The existing automated backend test verifies the basic root controller response.
+
+Comprehensive automated API, domain, and application integration testing is not included in the current implementation.
+
+## 27. Naming Conventions
+
+- REST resource names use lowercase plural nouns.
+- JSON properties use camelCase.
+- Database columns use snake_case.
+- Enumeration values use uppercase names.
+- Resource identifiers use UUID strings.
+- Due date inputs use YYYY-MM-DD format.
+- Timestamps use ISO 8601 format.
+
+## 28. API Design Decisions
+
+| Decision | Justification |
 |---|---|
-| REST API | Provides clear frontend and backend communication |
-| JSON | Provides a standard data exchange format |
-| Supabase Auth | Reduces authentication implementation complexity |
-| Bearer Token | Supports authenticated API requests |
-| PATCH Method | Supports partial task updates |
+| REST API | Clear frontend and backend communication |
+| JSON | Standard structured data exchange |
+| Supabase Auth | Managed authentication and identity verification |
+| Bearer Token | Authenticated API requests |
+| PATCH | Partial task updates |
 | Resource Ownership | Protects personal task information |
-| Consistent Responses | Simplifies frontend error and success handling |
-| UUID Validation | Prevents invalid resource identifiers |
-| HTTP 404 for Foreign Tasks | Avoids exposing another user's resource existence |
-| Repository Pattern | Separates business logic from database access |
-| DTO Validation | Provides structured request validation |
-| Local API Execution | Meets the confirmed assignment delivery requirements |
+| HTTP 404 for Foreign Tasks | Avoids exposing resource existence |
+| DTO Validation | Protects API input handling |
+| Repository Pattern | Separates application and persistence logic |
+| Global Exception Filter | Consistent HTTP error handling |
+| HTTP 401 and 503 Separation | Distinguishes invalid sessions from temporary failures |
+| Client-Side Filtering | Keeps the current small-scale API simple |
 
-## 25. Conclusion
+## 29. Known Limitations
 
-This REST API design provides a clear contract between the Next.js frontend and the NestJS backend.
+- Automatic access-token refresh requires dedicated verification.
+- Comprehensive automated API testing is not implemented.
+- Server-side pagination is not implemented.
+- Search, filtering, and sorting are performed on the frontend.
+- Production deployment is not included.
+- Production-level rate limiting has not been established in the current documentation.
+- Backend dependency vulnerabilities require further investigation and remediation.
 
-The API will support all required task management operations while maintaining authentication, authorization, input validation, and error handling.
+## 30. Future Improvements
 
-By following Clean Architecture principles, I aim to develop a secure, maintainable, and testable backend that meets the TaskFlow assignment requirements.
+Potential API improvements include:
+
+- Swagger or OpenAPI documentation.
+- Comprehensive automated API integration tests.
+- Server-side pagination.
+- Server-side searching and filtering.
+- Rate limiting.
+- Production monitoring and logging.
+- Compatible dependency security updates.
+
+## 31. Conclusion
+
+The TaskFlow REST API provides authenticated task management operations with structured request handling, input validation, resource ownership, and database integration.
+
+The backend separates HTTP handling, application logic, domain concepts, and infrastructure implementations through Clean Architecture principles.
+
+The current implementation supports the core functional requirements and provides a foundation for future security, testing, and scalability improvements.

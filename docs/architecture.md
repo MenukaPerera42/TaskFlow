@@ -1,24 +1,24 @@
-# TaskFlow – System Architecture Design
+
+# TaskFlow – System Architecture
 
 ## 1. Introduction
 
-TaskFlow is a personal task management web application developed as part of the KangaroTech Software Engineering Internship Training Programme.
+TaskFlow is a full-stack personal task management application developed as part of the Kangaro Tech Software Engineering Internship Training Programme.
 
-The application allows registered users to securely create, view, update, and delete their personal tasks.
+The application allows registered users to create, view, update, and delete their personal tasks while maintaining task priorities, deadlines, and completion progress.
 
-I plan to follow Clean Architecture principles in both frontend and backend development to maintain a clear separation of responsibilities and improve code quality, maintainability, security, and testability.
+The frontend and backend follow Clean Architecture principles to separate responsibilities, improve maintainability, and support future improvements.
 
 ## 2. Architecture Objectives
 
-The main objectives of my architecture design are:
+The main architecture objectives are:
 
-- Separate business logic from frameworks and external technologies.
-- Maintain a clear separation between frontend, backend, and database responsibilities.
-- Develop reusable and maintainable application components.
+- Separate business logic from external frameworks.
+- Maintain clear frontend, backend, and database responsibilities.
 - Protect user accounts and personal task information.
-- Support independent testing of important business logic.
-- Reduce unnecessary dependencies between application components.
-- Allow future improvements without major changes to the core business logic.
+- Support reusable and maintainable components.
+- Reduce unnecessary dependencies.
+- Support independent testing of application logic.
 - Avoid unnecessary architectural complexity.
 
 ## 3. Selected Architecture
@@ -26,30 +26,33 @@ The main objectives of my architecture design are:
 | Architecture | Purpose |
 |---|---|
 | Client-Server Architecture | Communication between frontend and backend |
-| Clean Architecture | Internal organization of frontend and backend |
-| Modular Monolith | Organization of backend functionalities |
-| REST API | Communication between frontend and backend |
-| Feature-Based Structure | Organization of authentication and task management features |
+| Clean Architecture | Internal organization of application logic |
+| Modular Monolith | Organization of backend modules |
+| REST API | Communication between applications |
+| Feature-Based Structure | Organization of related functionalities |
+| Repository Pattern | Abstraction of external data access |
+| Dependency Injection | Connecting application logic with implementations |
 
-I selected these approaches because TaskFlow is a small full-stack application with a limited development period.
+TaskFlow uses a modular monolith instead of microservices because the application has a small scope and does not require distributed services.
 
-A modular monolith allows me to maintain authentication and task management within a single backend application while keeping their responsibilities separate.
-
-Microservices are not required for the current project scope.
+Authentication and task management are separated into individual modules within the same backend application.
 
 ## 4. Technology Stack
 
 | Technology | Responsibility |
 |---|---|
-| Next.js | Frontend application and user interface |
-| NestJS | Backend API and server-side application logic |
-| Supabase PostgreSQL | Persistent data storage |
-| Supabase Auth | User authentication and session management |
-| Prisma ORM | Backend database access |
+| Next.js | Frontend framework and routing |
+| React | User interface components |
+| Tailwind CSS | Responsive styling |
+| NestJS | Backend REST API |
 | TypeScript | Type-safe application development |
-| Git and GitHub | Version control and source code management |
-
-Supabase Auth is my proposed authentication solution. It reduces the need to implement password management and token issuance from the beginning.
+| Supabase Auth | User authentication and session management |
+| Supabase PostgreSQL | Persistent data storage |
+| Prisma ORM | Database access |
+| Vitest | Automated backend testing |
+| ESLint | Frontend code quality |
+| Oxlint | Backend code quality |
+| Git and GitHub | Version control and collaboration |
 
 ## 5. High-Level System Architecture
 
@@ -58,448 +61,614 @@ flowchart TD
     U[User / Web Browser]
     F[Next.js Frontend]
     A[Supabase Auth]
-    B[NestJS Backend REST API]
+    B[NestJS REST API]
     P[Prisma ORM]
     D[(Supabase PostgreSQL)]
 
-    U --> F
-    F <-->|Authentication and sessions| A
-    F <-->|REST API, JSON and access token| B
-    B -.->|Verify authentication token| A
+    U <--> F
+    F <-->|Authentication and Sessions| A
+    F <-->|REST API and Bearer Token| B
+    B <-->|Verify User Identity| A
     B <--> P
     P <--> D
 ```
 
-The user interacts with the application through the Next.js frontend.
+The system contains three main application components:
 
-Supabase Auth manages user registration, login, and authentication sessions.
+### Frontend
 
-The frontend sends task management requests to the NestJS backend using REST APIs.
+The Next.js frontend provides authentication pages, task management interfaces, calendar functionality, profile management, and dashboard statistics.
 
-The backend verifies the authenticated user, validates the request, executes the required business logic, and communicates with the PostgreSQL database through Prisma ORM.
+### Backend
 
-The frontend does not directly access task records in the database.
+The NestJS backend verifies authenticated users, validates requests, executes application use cases, enforces task ownership, and manages database operations.
 
-## 6. Clean Architecture Principles
+### External Services
 
-I plan to organize the frontend and backend using four main layers:
+Supabase Auth manages user identities and authentication sessions.
 
-1. Domain Layer
-2. Application Layer
-3. Infrastructure Layer
-4. Presentation Layer
+Supabase PostgreSQL stores task information.
 
-Each layer has a separate responsibility.
+Prisma ORM connects the backend to the PostgreSQL database.
+
+The frontend does not directly perform task database operations.
+
+## 6. Clean Architecture
+
+The frontend and backend are organized around four main layers:
+
+- Domain
+- Application
+- Infrastructure
+- Presentation
 
 ### 6.1 Domain Layer
 
-The domain layer contains the core business concepts and rules of the application.
+The domain layer contains core application models, business concepts, and abstractions.
 
-Responsibilities:
+Responsibilities include:
 
-- Define domain entities.
-- Define task status and priority values.
-- Maintain core business rules.
-- Define domain-related types.
-- Remain independent of external frameworks.
+- Task models and types.
+- Task status and priority values.
+- Authentication user models.
+- Repository contracts.
+- Domain-specific errors.
+- Core business rules.
 
-The domain layer will not depend on Next.js, NestJS, Prisma, or Supabase SDKs.
+The domain layer is designed to remain independent of framework-specific implementations.
 
 ### 6.2 Application Layer
 
 The application layer contains application-specific logic and use cases.
 
-Responsibilities:
+Responsibilities include:
 
-- Define application use cases.
-- Define repository interfaces.
-- Coordinate domain operations.
-- Define application input and output models.
-- Apply application-specific authorization rules.
-- Communicate with external systems through abstractions.
+- Coordinating business operations.
+- Executing authentication operations.
+- Executing task management operations.
+- Applying application validation rules.
+- Coordinating repository operations.
+- Searching, filtering, and sorting tasks.
+- Validating profile management operations.
 
-Example use cases:
-
-- Register User
-- Login User
-- Logout User
-- Create Task
-- Get Tasks
-- Get Task Details
-- Update Task
-- Delete Task
+Application logic communicates with external systems through repository abstractions where applicable.
 
 ### 6.3 Infrastructure Layer
 
-The infrastructure layer contains implementations that communicate with external technologies and services.
+The infrastructure layer communicates with external services and technologies.
 
-Responsibilities:
+Responsibilities include:
 
-- Implement repository interfaces.
-- Configure database access.
-- Communicate with REST APIs.
-- Integrate Supabase Auth.
-- Implement Prisma database operations.
-- Map external data into application and domain models.
-
-External technology details will remain outside the core business logic.
+- Implementing repository contracts.
+- Communicating with the NestJS REST API.
+- Integrating Supabase Auth.
+- Managing authentication sessions.
+- Performing Prisma database operations.
+- Mapping infrastructure data to application models.
+- Handling external service errors.
 
 ### 6.4 Presentation Layer
 
-The presentation layer handles communication between users or API clients and the application.
+The presentation layer handles communication between the application and its users or API clients.
 
-Frontend responsibilities:
+Frontend responsibilities include:
 
-- Display pages and layouts.
-- Display task information.
-- Handle user interactions.
-- Collect form input.
-- Display loading, empty, success, and error states.
+- Pages and layouts.
+- UI components.
+- React hooks.
+- Form inputs and validation feedback.
+- Loading and empty states.
+- Success and error notifications.
+- User interactions.
 
-Backend responsibilities:
+Backend responsibilities include:
 
-- Receive HTTP requests.
-- Validate incoming request data.
-- Authenticate and authorize requests.
-- Call application use cases.
-- Return appropriate HTTP responses.
+- HTTP controllers.
+- Request DTOs.
+- Authentication guards.
+- HTTP exception handling.
+- API response formatting.
 
-## 7. Dependency Rule
+## 7. Dependency Direction
 
-The dependencies between application layers will follow Clean Architecture principles.
+Clean Architecture aims to keep business logic independent of external implementation details.
 
 ```mermaid
 flowchart TD
-    P[Presentation Layer]
-    I[Infrastructure Layer]
-    A[Application Layer]
-    D[Domain Layer]
+    P[Presentation]
+    I[Infrastructure]
+    A[Application]
+    D[Domain]
 
     P --> A
-    I --> A
+    P --> D
     A --> D
+    I --> A
     I --> D
 ```
 
-The domain layer is the innermost layer and does not depend on external frameworks.
+The domain layer contains the core application models and contracts.
 
-The application layer depends on domain models and defines abstractions for external operations.
+The application layer uses these models and contracts to perform application operations.
 
-Infrastructure implementations depend on inner-layer contracts.
+Infrastructure implementations provide access to external services.
 
-The presentation layer communicates with application use cases.
+Framework-specific configuration and dependency wiring are handled in the outer application layers.
 
-Framework-specific configuration and dependency wiring will be handled in the outer application structure.
+The frontend uses practical dependency composition within its pages, components, and hooks.
+
+Some presentation components and hooks interact directly with infrastructure adapters for framework integration and session management.
+
+This is a pragmatic implementation of Clean Architecture rather than a strictly isolated implementation of every dependency boundary.
 
 ## 8. Frontend Architecture
 
-### 8.1 Frontend Responsibilities
+### 8.1 Overview
 
-The Next.js frontend will be responsible for:
+The frontend is implemented using Next.js App Router, React, TypeScript, and Tailwind CSS.
 
-- User registration and login interfaces.
-- Authentication session handling.
-- Protected dashboard navigation.
-- Displaying personal tasks.
-- Task creation and editing forms.
-- Individual task details.
-- Task deletion controls.
-- Responsive layouts.
-- Frontend input validation.
-- Loading, empty, and error states.
-- Success and failure feedback.
-- Communication with the NestJS API.
+Authentication and task management functionality are organized into separate feature directories.
 
 ### 8.2 Frontend Architecture Diagram
 
 ```mermaid
 flowchart TD
     P[Next.js Pages and UI Components]
-    A[Frontend Application Use Cases]
-    D[Domain Models]
-    R[Repository Interfaces]
+    H[React Hooks]
+    A[Application Logic]
+    D[Domain Models and Contracts]
     I[Infrastructure Adapters]
     B[NestJS REST API]
     S[Supabase Auth]
 
+    P --> H
     P --> A
+    H --> A
     A --> D
-    A --> R
-    I -.->|Implements| R
-    I --> D
+    H --> I
+    I -.->|Implements Contracts| D
     I --> B
     I --> S
 ```
 
-The UI components will call application functions or use cases to perform application operations.
-
-The application layer will use interfaces instead of directly depending on HTTP clients or Supabase SDKs.
-
-The infrastructure layer will implement those interfaces and communicate with external services.
-
-### 8.3 Proposed Frontend Folder Structure
+### 8.3 Frontend Folder Structure
 
 ```text
 frontend/
 ├── public/
 ├── src/
 │   ├── app/
-│   │   ├── (auth)/
-│   │   │   ├── login/
-│   │   │   └── register/
-│   │   ├── (protected)/
-│   │   │   └── dashboard/
-│   │   ├── layout.tsx
-│   │   └── page.tsx
+│   │   ├── dashboard/
+│   │   ├── login/
+│   │   └── register/
 │   │
-│   ├── features/
-│   │   ├── auth/
-│   │   │   ├── domain/
-│   │   │   ├── application/
-│   │   │   │   ├── ports/
-│   │   │   │   └── use-cases/
-│   │   │   ├── infrastructure/
-│   │   │   └── presentation/
-│   │   │       ├── components/
-│   │   │       └── hooks/
-│   │   │
-│   │   └── tasks/
-│   │       ├── domain/
-│   │       ├── application/
-│   │       │   ├── ports/
-│   │       │   └── use-cases/
-│   │       ├── infrastructure/
-│   │       └── presentation/
-│   │           ├── components/
-│   │           └── hooks/
-│   │
-│   ├── shared/
-│   │   ├── components/
-│   │   ├── types/
-│   │   ├── utils/
-│   │   └── config/
-│   │
-│   └── composition/
+│   └── features/
+│       ├── auth/
+│       │   ├── application/
+│       │   ├── domain/
+│       │   ├── infrastructure/
+│       │   │   └── supabase/
+│       │   └── presentation/
+│       │       └── components/
+│       │
+│       └── tasks/
+│           ├── application/
+│           │   └── utils/
+│           ├── domain/
+│           ├── infrastructure/
+│           │   └── api/
+│           └── presentation/
+│               ├── components/
+│               └── hooks/
 │
 ├── .env.example
 ├── package.json
 └── tsconfig.json
 ```
 
+The diagram shows the main implemented directories.
+
 ### 8.4 Frontend Folder Responsibilities
 
-| Folder | Responsibility |
+| Directory | Responsibility |
 |---|---|
-| app | Next.js routing, pages, layouts, and route-level composition |
-| features/auth | Authentication-related functionality |
-| features/tasks | Task management functionality |
-| domain | Feature-specific models and business rules |
-| application | Use cases and repository interfaces |
-| infrastructure | API and authentication service implementations |
-| presentation | Feature components, forms, and hooks |
-| shared | Common reusable components and utilities |
-| composition | Connecting use cases with infrastructure implementations |
+| src/app | Application routing and page composition |
+| features/auth/domain | Authentication models, contracts, and errors |
+| features/auth/application | Authentication and profile application logic |
+| features/auth/infrastructure/supabase | Supabase authentication implementations |
+| features/auth/presentation/components | Authentication and profile UI components |
+| features/tasks/domain | Task models, types, and contracts |
+| features/tasks/application | Task application logic |
+| features/tasks/application/utils | Task filtering and sorting utilities |
+| features/tasks/infrastructure/api | Backend REST API communication |
+| features/tasks/presentation/components | Task management and dashboard components |
+| features/tasks/presentation/hooks | Task state and operation management |
 
-The Next.js app directory will remain focused on routing and page composition.
+### 8.5 Frontend Routes
 
-Feature-specific logic will be maintained inside the relevant feature folders.
+| Route | Responsibility |
+|---|---|
+| /login | User authentication |
+| /register | New user registration |
+| /dashboard | Protected personal dashboard |
 
-## 9. Backend Architecture
+The dashboard is protected through server-side authentication checks and Next.js proxy-based session handling.
 
-### 9.1 Backend Responsibilities
+## 9. Frontend User Interface
 
-The NestJS backend will be responsible for:
+The frontend uses a minimalist light theme with consistent typography, colors, spacing, and responsive layouts.
 
-- Verifying authenticated users.
-- Protecting task management APIs.
-- Enforcing task ownership.
-- Processing task CRUD operations.
-- Validating incoming requests.
-- Executing application use cases.
-- Applying business rules.
-- Managing database operations through Prisma.
-- Handling application errors.
-- Returning appropriate HTTP responses.
+### Authentication Interface
 
-### 9.2 Backend Architecture Diagram
+- Login page.
+- Registration page.
+- Shared authentication layout.
+- Input validation.
+- Authentication feedback.
+
+### Dashboard Interface
+
+- Application branding.
+- Profile menu.
+- Sign-out controls.
+- Task statistics.
+- Task search.
+- Status and priority filters.
+- Task sorting.
+- Task cards.
+- Interactive calendar.
+- Scheduled task list.
+- Overdue task reminders.
+- Overall completion progress.
+
+### Task Management Interface
+
+- Create task form.
+- Edit task form.
+- Task details modal.
+- Delete confirmation modal.
+- Task status controls.
+- Priority indicators.
+
+### Profile Interface
+
+- Display name management.
+- Password change functionality.
+- Current password validation through the authentication provider.
+
+### Responsive Design
+
+The application supports desktop and mobile layouts.
+
+Desktop layouts use separate calendar and task management sections.
+
+Smaller screen layouts adapt to available screen space and support normal page scrolling.
+
+## 10. Frontend State Management
+
+The frontend uses React state and custom hooks to manage application state.
+
+The task management hook coordinates:
+
+- Task retrieval.
+- Task creation.
+- Task updates.
+- Task deletion.
+- Loading state.
+- Submission state.
+- Success messages.
+- Error messages.
+- Invalid session recovery.
+
+Search, filtering, sorting, selected calendar dates, and modal visibility are managed within the frontend.
+
+Task searching, filtering, sorting, and dashboard statistics are calculated from the authenticated user's retrieved tasks.
+
+The current implementation does not require an external global state management library.
+
+## 11. Backend Architecture
+
+### 11.1 Overview
+
+The backend is implemented using NestJS, TypeScript, Prisma ORM, and Supabase Auth.
+
+The backend uses a modular monolith architecture with separate authentication and task management modules.
+
+### 11.2 Backend Architecture Diagram
 
 ```mermaid
 flowchart TD
     F[Next.js Frontend]
     G[Authentication Guard]
-    C[NestJS Task Controller]
+    C[Task Controller]
     U[Application Use Cases]
-    E[Domain Entities]
-    R[Task Repository Interface]
-    I[Prisma Repository Implementation]
+    D[Domain Models]
+    R[Repository Contract]
+    I[Prisma Repository]
     P[Prisma ORM]
-    D[(PostgreSQL)]
+    DB[(Supabase PostgreSQL)]
+    A[Supabase Auth]
 
     F --> G
+    G --> A
     G --> C
     C --> U
-    U --> E
+    U --> D
     U --> R
     I -.->|Implements| R
     I --> P
-    P --> D
+    P --> DB
 ```
 
-The authentication guard will verify the user before protected task operations are processed.
+The authentication guard verifies user identity before protected task operations are executed.
 
-The controller will receive the request and call the appropriate application use case.
+Controllers receive HTTP requests and call the appropriate application use cases.
 
-The use case will apply business rules and communicate with the repository through an interface.
+Application use cases coordinate business operations through repository abstractions.
 
-The Prisma repository implementation will handle the actual database operations.
+The Prisma repository performs the required database operations.
 
-NestJS dependency injection will connect application use cases with their required infrastructure implementations.
+NestJS dependency injection connects application use cases with their infrastructure implementations.
 
-### 9.3 Proposed Backend Folder Structure
+### 11.3 Backend Folder Structure
 
 ```text
 backend/
 ├── prisma/
 │   ├── schema.prisma
 │   └── migrations/
+│       ├── 20261208_init_tasks/
+│       │   └── migration.sql
+│       └── migration_lock.toml
 │
 ├── src/
 │   ├── modules/
 │   │   ├── auth/
-│   │   │   ├── domain/
 │   │   │   ├── application/
-│   │   │   │   └── ports/
+│   │   │   ├── domain/
 │   │   │   ├── infrastructure/
-│   │   │   ├── presentation/
-│   │   │   │   └── guards/
-│   │   │   └── auth.module.ts
+│   │   │   │   └── supabase/
+│   │   │   └── presentation/
+│   │   │       └── guards/
 │   │   │
 │   │   └── tasks/
-│   │       ├── domain/
-│   │       │   ├── entities/
-│   │       │   └── enums/
 │   │       ├── application/
-│   │       │   ├── ports/
-│   │       │   └── use-cases/
+│   │       ├── domain/
 │   │       ├── infrastructure/
-│   │       │   ├── repositories/
-│   │       │   └── mappers/
-│   │       ├── presentation/
-│   │       │   ├── controllers/
-│   │       │   └── dto/
-│   │       └── tasks.module.ts
+│   │       │   └── persistence/
+│   │       └── presentation/
+│   │           └── dto/
 │   │
-│   ├── shared/
-│   │   ├── errors/
-│   │   ├── filters/
-│   │   └── utils/
-│   │
-│   ├── infrastructure/
-│   │   ├── database/
-│   │   └── config/
-│   │
-│   ├── app.module.ts
-│   └── main.ts
+│   └── shared/
+│       ├── infrastructure/
+│       │   └── database/
+│       └── presentation/
+│           └── filters/
 │
-├── test/
 ├── .env.example
+├── prisma7.config.ts
 ├── package.json
 └── tsconfig.json
 ```
 
-### 9.4 Backend Folder Responsibilities
+The generated Prisma Client directory and individual source files are omitted from this simplified structure.
 
-| Folder | Responsibility |
+### 11.4 Backend Folder Responsibilities
+
+| Directory | Responsibility |
 |---|---|
-| modules/auth | Authentication and access control |
-| modules/tasks | Task management functionality |
-| domain/entities | Core business entities |
-| domain/enums | Task status and priority values |
-| application/ports | Interfaces for external operations |
-| application/use-cases | Application-specific business operations |
-| infrastructure/repositories | Repository implementations |
-| infrastructure/mappers | Conversion between domain and database models |
-| presentation/controllers | REST API endpoints |
-| presentation/dto | HTTP request and response data structures |
-| presentation/guards | Authentication and access protection |
-| shared/errors | Common application errors |
-| shared/filters | HTTP exception handling |
-| infrastructure/database | Prisma configuration and database access |
-| prisma | Database schema and migration files |
-| test | Application testing |
+| modules/auth/domain | Authentication domain models and contracts |
+| modules/auth/application | Authentication application logic |
+| modules/auth/infrastructure/supabase | Supabase token verification |
+| modules/auth/presentation | Authentication HTTP interface |
+| modules/auth/presentation/guards | Protected API request handling |
+| modules/tasks/domain | Task models and business abstractions |
+| modules/tasks/application | Task management use cases |
+| modules/tasks/infrastructure/persistence | Prisma repository implementation |
+| modules/tasks/presentation | Task API controllers |
+| modules/tasks/presentation/dto | Request validation |
+| shared/infrastructure/database | Shared Prisma database integration |
+| shared/presentation/filters | Global HTTP exception handling |
+| prisma | Database schema and migrations |
 
-## 10. Authentication Architecture
+## 12. Authentication Architecture
 
-I plan to use Supabase Auth for user authentication.
+Authentication is managed using Supabase Auth.
 
-Supabase Auth will manage:
+Supabase Auth provides:
 
-- User account registration.
+- User registration.
 - Email and password authentication.
 - Access tokens.
 - Refresh tokens.
 - Authentication sessions.
 - Password storage and verification.
+- User metadata management.
 
-### 10.1 Authentication Flow
+The backend does not implement a separate password storage system or token issuance mechanism.
+
+### 12.1 Authentication Flow
 
 ```mermaid
 sequenceDiagram
     actor User
-    participant Frontend as Next.js
+    participant UI as Next.js Frontend
     participant Auth as Supabase Auth
-    participant Backend as NestJS
+    participant API as NestJS Backend
     participant DB as PostgreSQL
 
-    User->>Frontend: Enter login credentials
-    Frontend->>Auth: Authenticate user
-    Auth-->>Frontend: Authentication session
-    Frontend->>Backend: Request tasks with access token
-    Backend->>Auth: Verify access token
-    Auth-->>Backend: Verified user identity
-    Backend->>DB: Retrieve user's tasks through Prisma
-    DB-->>Backend: Personal tasks
-    Backend-->>Frontend: Task response
-    Frontend-->>User: Display personal dashboard
+    User->>UI: Enter login credentials
+    UI->>Auth: Authenticate user
+    Auth-->>UI: Authentication session
+    UI->>API: Request tasks with access token
+    API->>Auth: Verify user identity
+    Auth-->>API: Verified user
+    API->>DB: Retrieve user-owned tasks
+    DB-->>API: Personal task records
+    API-->>UI: JSON response
+    UI-->>User: Display dashboard
 ```
 
-### 10.2 Authorization
+### 12.2 Session Management
 
-Authentication identifies the user.
+The frontend uses Supabase session management and Next.js server-side authentication integration.
 
-Authorization determines which resources the authenticated user is allowed to access.
+The access token is included in protected backend API requests using the Authorization header.
 
-Every protected task API request must contain a valid access token.
+Supabase manages access and refresh tokens.
 
-The backend must obtain the user identity from the verified token rather than trusting a user ID supplied by the frontend.
+Automatic access-token refresh is supported through the authentication integration, but dedicated end-to-end verification remains outstanding.
 
-Every task operation must enforce task ownership.
+### 12.3 Logout
 
-Users must not be able to read, update, or delete tasks belonging to other users.
+When a user signs out, the authentication provider handles session termination.
 
-Frontend route protection improves the user experience, but backend authorization is responsible for protecting task data.
+The application redirects the user to the login page.
 
-## 11. Database Access Architecture
+Protected dashboard access requires an authenticated session.
 
-Supabase PostgreSQL will store application data.
+### 12.4 Invalid and Revoked Session Handling
 
-Prisma ORM will be used by the NestJS backend to communicate with the database.
+Invalid or revoked authentication sessions are handled separately from temporary authentication service failures.
 
-The database structure will contain task information and references to authenticated user identities.
+```mermaid
+flowchart TD
+    A[Protected API Request]
+    B[Verify Access Token]
+    C{Authentication Result}
+    D[Continue Request]
+    E[Return HTTP 401]
+    F[Return HTTP 503]
+    G[Clear Task State]
+    H[Attempt Local Sign Out]
+    I[Redirect to Login]
+    J[Display Temporary Error]
 
-User authentication records will be managed by Supabase Auth.
+    A --> B
+    B --> C
+    C -->|Valid Session| D
+    C -->|Invalid or Missing Session| E
+    C -->|Unexpected Service Failure| F
+    E --> G
+    G --> H
+    H --> I
+    F --> J
+```
 
-The detailed database schema, relationships, constraints, and ER diagram will be defined during the database design stage.
+The frontend task repository identifies authentication failures and communicates them through a dedicated session-expired error.
 
-Prisma-specific models will remain within the infrastructure layer.
+The task management hook handles invalid sessions by clearing task state, attempting local session cleanup, and redirecting the user to the login page.
 
-Database credentials must remain on the backend.
+Temporary network and service failures do not automatically trigger logout.
 
-The frontend will not receive database credentials or service-role secrets.
+This prevents normal connectivity problems from being incorrectly treated as invalid authentication sessions.
 
-Direct public access to task tables will be restricted. Backend authorization will be enforced even when database connections do not automatically apply end-user Row Level Security policies.
+The session recovery implementation was integrated through pull request #6.
 
-## 12. Task Creation Workflow
+## 13. Authorization and Task Ownership
+
+Authentication verifies the identity of the user.
+
+Authorization determines whether the authenticated user can access a particular resource.
+
+Every protected task request requires a valid access token.
+
+The backend obtains the authenticated user ID from the verified identity.
+
+A user ID supplied by the frontend is not trusted as the task owner.
+
+| Operation | Ownership Rule |
+|---|---|
+| Create Task | Assign the authenticated user as the owner |
+| Get Tasks | Retrieve only tasks belonging to the user |
+| Get Task Details | Match task ID and authenticated user ID |
+| Update Task | Match task ID and authenticated user ID |
+| Delete Task | Match task ID and authenticated user ID |
+
+Ownership restrictions are included in database queries.
+
+Task updates and deletions use ownership conditions within the database operation.
+
+Requests for nonexistent or other users' tasks return HTTP 404 Not Found.
+
+Frontend route protection does not replace backend authorization.
+
+## 14. Database Architecture
+
+TaskFlow uses Supabase PostgreSQL as its database.
+
+User authentication records are managed by Supabase Auth.
+
+Task records are stored in the application task table.
+
+Each user can own multiple tasks.
+
+Each task belongs to one authenticated user.
+
+### 14.1 Database Relationship
+
+```mermaid
+erDiagram
+    AUTH_USERS ||--o{ TASKS : owns
+
+    AUTH_USERS {
+        uuid id PK
+    }
+
+    TASKS {
+        uuid id PK
+        uuid user_id FK
+        string title
+        string description
+        enum status
+        enum priority
+        date due_date
+        timestamp created_at
+        timestamp updated_at
+    }
+```
+
+This diagram represents the logical database relationship.
+
+The detailed ERD is available at:
+
+[Database ERD](diagrams/database-erd.svg)
+
+### 14.2 Prisma Integration
+
+Prisma ORM provides structured and type-safe database access.
+
+The backend uses:
+
+- Prisma Client.
+- PostgreSQL database adapter.
+- Database migrations.
+- Repository implementations.
+- Shared database configuration.
+
+The database configuration is maintained in `prisma7.config.ts`.
+
+The initial database migration is maintained in:
+
+`backend/prisma/migrations/20261208_init_tasks/migration.sql`
+
+### 14.3 Database Security
+
+The task table uses ownership relationships and database constraints.
+
+Row Level Security is enabled, and direct access through public API roles is restricted.
+
+The backend uses its own database connection through Prisma.
+
+Because privileged database connections may bypass Row Level Security, the backend explicitly enforces ownership conditions.
+
+Database credentials remain on the backend and are not exposed to frontend code.
+
+For further details, refer to [Database Design](database-design.md).
+
+## 15. Task Management Workflow
+
+### 15.1 Task Creation
 
 ```mermaid
 sequenceDiagram
@@ -507,212 +676,313 @@ sequenceDiagram
     participant UI as Next.js Frontend
     participant API as NestJS API
     participant UC as Create Task Use Case
-    participant Repo as Repository
+    participant Repo as Task Repository
     participant DB as PostgreSQL
 
     User->>UI: Submit task form
-    UI->>API: Send task information and token
-    API->>API: Verify token and validate request
+    UI->>API: POST task data and access token
+    API->>API: Verify identity and validate input
     API->>UC: Execute with authenticated user ID
-    UC->>UC: Apply business rules
-    UC->>Repo: Save task
-    Repo->>DB: Insert record using Prisma
-    DB-->>Repo: Saved record
-    Repo-->>UC: Domain task
-    UC-->>API: Operation result
-    API-->>UI: Successful response
-    UI-->>User: Display new task and feedback
+    UC->>Repo: Create user-owned task
+    Repo->>DB: Insert task through Prisma
+    DB-->>Repo: Saved task
+    Repo-->>UC: Operation result
+    UC-->>API: Created task
+    API-->>UI: HTTP 201 response
+    UI-->>User: Display updated task list
 ```
 
-The same architectural principles will be applied to task retrieval, updating, deletion, and status management.
+### 15.2 Task Retrieval
 
-## 13. API Communication
+The backend verifies the authenticated user and retrieves only tasks belonging to that user.
 
-The frontend and backend will communicate through REST APIs using JSON.
+The frontend displays the retrieved tasks and applies local searching, filtering, sorting, and dashboard calculations.
 
-The backend will expose endpoints for the required task management operations.
+### 15.3 Task Update
 
-HTTP methods will be selected according to the operation:
+The frontend submits the selected task fields through a PATCH request.
 
-| Method | Purpose |
+The backend validates the request and updates the task only if the task ID and authenticated user ID match.
+
+### 15.4 Task Deletion
+
+The frontend requests confirmation before deleting a task.
+
+The backend deletes the record only when the authenticated user owns the selected task.
+
+The frontend updates its task state after a successful operation.
+
+## 16. REST API Communication
+
+The frontend and backend communicate using REST APIs and JSON request-response formats.
+
+### API Configuration
+
+| Property | Value |
 |---|---|
-| GET | Retrieve information |
-| POST | Create new information |
-| PATCH | Update existing information |
-| DELETE | Remove information |
+| Frontend | http://localhost:3000 |
+| Backend | http://localhost:3001 |
+| API Base URL | http://localhost:3001/api |
+| Authentication | JWT Bearer Token |
+| Data Format | JSON |
 
-The detailed API endpoints, request formats, response formats, validation rules, and HTTP status codes will be defined during the API design stage.
+### API Endpoints
 
-## 14. Error Handling
+| Method | Endpoint | Purpose |
+|---|---|---|
+| GET | /api | Basic server availability check |
+| GET | /api/auth/me | Retrieve authenticated user identity |
+| POST | /api/tasks | Create a task |
+| GET | /api/tasks | Retrieve personal tasks |
+| GET | /api/tasks/:id | Retrieve task details |
+| PATCH | /api/tasks/:id | Update a task |
+| DELETE | /api/tasks/:id | Delete a task |
 
-The application will provide appropriate error handling at different layers.
+Authentication, registration, profile changes, and password management are handled through Supabase Auth.
 
-Frontend error handling will include:
+For detailed request and response specifications, refer to [REST API Design](api-design.md).
 
-- Invalid form input.
-- Authentication failures.
+## 17. Input Validation
+
+Frontend validation provides immediate feedback to users.
+
+Backend validation enforces API requirements independently of the frontend.
+
+| Field | Validation |
+|---|---|
+| Title | Required, non-blank, maximum 150 characters |
+| Description | Optional, maximum 2000 characters |
+| Status | Supported task status values |
+| Priority | Supported task priority values |
+| Due Date | Optional valid date |
+| Task ID | Valid UUID |
+
+Supported task statuses:
+
+- PENDING
+- IN_PROGRESS
+- COMPLETED
+
+Supported priorities:
+
+- LOW
+- MEDIUM
+- HIGH
+
+Unknown or restricted request fields are rejected by backend validation.
+
+The frontend cannot directly change task ownership or system-managed timestamps.
+
+## 18. Error Handling
+
+### Frontend Error Handling
+
+The frontend handles:
+
+- Invalid form inputs.
+- Authentication errors.
+- Invalid and revoked sessions.
 - Network failures.
-- Loading states.
-- Empty states.
-- API error messages.
+- API request failures.
+- Loading and empty states.
+- Success and error notifications.
 
-Backend error handling will include:
+### Backend Error Handling
 
-- Invalid requests.
-- Missing or invalid authentication tokens.
-- Unauthorized resource access.
-- Task not found.
-- Business rule violations.
-- Database operation failures.
+The backend uses HTTP exceptions and a global exception filter to provide consistent error responses.
 
-Internal error details, stack traces, and sensitive information must not be exposed to users.
+| Status Code | Purpose |
+|---|---|
+| 200 | Successful operation |
+| 201 | Resource created |
+| 400 | Invalid request |
+| 401 | Missing or invalid authentication |
+| 404 | Resource not found or not owned |
+| 500 | Unexpected backend error |
+| 503 | Temporary service unavailability |
 
-## 15. Security Considerations
+Sensitive internal error information should not be exposed to API clients.
 
-The following security measures will be applied:
+Authentication failures are distinguished from unexpected external service failures.
 
-- Use managed authentication instead of storing plain-text passwords.
-- Verify access tokens on protected backend requests.
-- Enforce task ownership for every task operation.
-- Validate user input on the backend.
-- Use Prisma ORM for database operations.
-- Restrict direct public access to personal task data.
-- Store sensitive configuration in environment variables.
-- Prevent database credentials from being exposed to the frontend.
-- Configure appropriate CORS rules.
-- Avoid logging passwords, tokens, and other sensitive information.
-- Maintain a proper .gitignore file.
-- Include .env.example files without actual secrets.
+## 19. Security Considerations
 
-The logout implementation will clear the user's application session. Token expiry and revocation behavior will be reviewed during authentication design.
+The application includes the following security measures:
 
-## 16. Testing Strategy
+- Managed authentication through Supabase Auth.
+- Authentication checks on protected frontend routes.
+- Bearer token verification on protected API requests.
+- Backend-enforced task ownership.
+- Request DTO validation.
+- Restricted task update fields.
+- Prisma ORM database access.
+- Row Level Security configuration.
+- Restricted direct access to task records.
+- Environment-based configuration.
+- CORS configuration.
+- Safe HTTP exception handling.
+- Invalid and revoked session recovery.
+- Git ignore rules for environment files.
 
-Clean Architecture will help me test business logic independently of external technologies.
+The actual environment files are not included among the currently tracked Git files.
 
-The proposed testing strategy includes:
+Example environment files are provided without database credentials.
 
-### Unit Testing
+Dependency security findings remain an outstanding concern and require compatible remediation before production deployment.
 
-- Domain business rules.
-- Task validation rules.
-- Application use cases.
-- Task ownership behavior.
+## 20. Testing and Verification
 
-### Integration Testing
+Testing activities include:
 
-- Authentication token verification.
-- Repository implementations.
-- Database interactions.
-- REST API functionality.
+- Manual functional testing.
+- REST API testing.
+- Multi-user access control testing.
+- Authentication testing.
+- Network failure testing.
+- Browser compatibility testing.
+- Responsive interface testing.
+- TypeScript verification.
+- Linting.
+- Production build verification.
+- Dependency security audits.
 
-### Functional Testing
+### Automated Testing
 
-- User registration and login.
-- Task creation, viewing, updating, and deletion.
-- Task status and priority management.
-- Unauthorized task access.
-- Loading, empty, and error states.
-- Responsive frontend behavior.
+The backend uses Vitest.
 
-## 17. Overall Project Structure
+The existing automated test verifies the basic root controller response.
+
+Comprehensive automated domain, application, and integration test coverage is not included in the current implementation.
+
+### Latest Build Verification
+
+The following checks passed during the authentication bug-fix verification:
+
+| Check | Result |
+|---|---|
+| Frontend TypeScript | Passed |
+| Frontend lint | Passed |
+| Frontend build | Passed |
+| Backend TypeScript | Passed |
+| Backend lint | Passed |
+| Backend automated test | 1 test passed |
+| Backend build | Passed |
+
+Dedicated automatic token refresh testing remains outstanding.
+
+## 21. Deployment Architecture
+
+The current application is configured for local execution.
+
+```mermaid
+flowchart LR
+    U[Local Browser]
+    F[Next.js - Port 3000]
+    B[NestJS - Port 3001]
+    A[Supabase Auth]
+    D[(Supabase PostgreSQL)]
+
+    U --> F
+    F --> B
+    F --> A
+    B --> A
+    B --> D
+```
+
+The frontend and backend run as separate local processes.
+
+Supabase Auth and PostgreSQL are hosted externally by Supabase.
+
+Production application hosting is not included in the assignment scope.
+
+## 22. Overall Project Structure
 
 ```text
 TaskFlow/
 ├── frontend/
 ├── backend/
 ├── docs/
+│   ├── diagrams/
+│   │   └── database-erd.svg
 │   ├── requirements.md
 │   ├── project-plan.md
 │   ├── architecture.md
 │   ├── database-design.md
-│   ├── api-design.md
-│   ├── frontend-design.md
-│   └── git-workflow.md
+│   └── api-design.md
 ├── .gitignore
 └── README.md
 ```
 
-The frontend and backend will be maintained in a single GitHub repository.
+The frontend and backend are maintained within a single GitHub repository.
 
-Each application will have its own dependencies, configuration, and execution commands.
+Each application has its own dependencies, configuration, and execution commands.
 
-The docs directory will contain the technical planning and design documentation.
+## 23. Architectural Decisions
 
-## 18. Architectural Decisions and Justifications
-
-| Decision | Reason |
+| Decision | Justification |
 |---|---|
-| Clean Architecture | Separates business logic from external technologies |
-| Modular Monolith | Reduces complexity for a small application |
-| Feature-Based Structure | Keeps related functionalities together |
-| REST API | Provides clear frontend and backend communication |
-| Repository Pattern | Separates database access from application logic |
-| Dependency Injection | Supports replaceable implementations and testing |
-| Supabase Auth | Reduces authentication implementation complexity |
-| Prisma ORM | Provides structured and type-safe database access |
+| Clean Architecture | Improves separation of concerns and maintainability |
+| Modular Monolith | Avoids unnecessary complexity |
+| Feature-Based Structure | Groups related functionalities |
+| REST API | Provides clear application communication |
+| Repository Pattern | Separates application logic from data access |
+| Dependency Injection | Connects application operations with implementations |
+| Supabase Auth | Avoids custom password and token management |
+| Prisma ORM | Provides structured database access |
+| React State and Hooks | Provides sufficient state management for the project |
+| Client-Side Filtering | Keeps the implementation simple for small task lists |
 | Single Repository | Simplifies individual project management |
-| Local Execution | Meets the confirmed delivery requirements |
+| Local Execution | Meets the application demonstration requirements |
 
-## 19. Architecture Constraints
+## 24. Architecture Constraints
 
-- Next.js and NestJS must remain part of the implementation.
-- Supabase PostgreSQL and Prisma ORM must be used.
-- Clean Architecture must be applied to both applications.
-- Application source code must be written manually.
-- AI tools may only be used for learning and planning.
-- Development must be completed individually.
-- Sensitive credentials must not be committed to GitHub.
-- The architecture must remain appropriate for the project size and deadline.
+- Next.js and NestJS are the required application frameworks.
+- Supabase PostgreSQL and Prisma ORM are used for persistent storage.
+- Clean Architecture principles are applied to both applications.
+- The application is maintained as an individual development project.
+- Application source code must be developed manually according to assignment requirements.
+- AI assistance is restricted to learning and planning according to assignment requirements.
+- Sensitive credentials must not be committed to version control.
+- Architecture decisions must remain appropriate for the application scope.
 
-## 20. Pending Technical Decisions
+## 25. Known Limitations
 
-The following details will be finalized in the next design stages:
+- Comprehensive automated test coverage is not available.
+- Automatic access-token refresh requires dedicated verification.
+- Some frontend presentation logic directly integrates infrastructure adapters.
+- Server-side pagination is not implemented.
+- Searching, filtering, and sorting are performed on the frontend.
+- Email confirmation is disabled in the local testing environment.
+- Backend dependency security vulnerabilities remain outstanding.
+- Production deployment and monitoring are not included.
 
-- Database schema and relationships.
-- Task field constraints and default values.
-- Authentication configuration and session settings.
-- API request and response specifications.
-- UI component design.
-- Frontend state management.
-- Environment variable configuration.
-- Detailed Git workflow.
+The dependency audit performed on December 14, 2026, reported ten backend vulnerabilities, including five high-severity findings.
 
-## Frontend UI Plan
+The backend production dependency audit reported three high-severity findings.
 
-The application will have a simple, clean, and responsive interface.
+Forced dependency remediation was not applied because the proposed changes could introduce breaking dependency versions.
 
-### Pages
+Further security remediation is required before production use.
 
-- Login page
-- Registration page
-- Personal task dashboard
+## 26. Future Improvements
 
-### Main Components
+Potential future architectural improvements include:
 
-- Navigation and logout
-- Task list
-- Task details
-- Create and edit task form
-- Delete confirmation
-- Status and priority labels
-- Loading, empty, and error states
-- Success and error messages
+- More comprehensive automated unit and integration tests.
+- Stronger frontend dependency isolation.
+- Centralized application dependency composition.
+- Server-side pagination and filtering.
+- Production authentication configuration.
+- Compatible dependency security remediation.
+- Application monitoring and logging.
+- Production deployment configuration.
 
-### Design Approach
+## 27. Conclusion
 
-The interface will use a minimalist light theme with
-simple navigation, clear typography, and consistent spacing.
+TaskFlow implements a full-stack personal task management application using a client-server architecture, feature-based organization, and Clean Architecture principles.
 
-The frontend will follow Clean Architecture and communicate
-with the NestJS backend through REST APIs.
+The application separates user interface responsibilities, application logic, authentication integration, and database access.
 
-The layout will support desktop and mobile devices.
+The modular structure supports maintainability while avoiding unnecessary complexity.
 
-## 21. Conclusion
-
-This architecture provides a structured foundation for the TaskFlow application.
-
-By applying Clean Architecture principles, I aim to maintain independent business logic, clear responsibilities, secure data access, and maintainable code.
-
-I will follow this design during implementation while avoiding unnecessary complexity and ensuring that all required functionalities are completed within the assignment deadline.
+The current architecture meets the core functional objectives of the application and provides a foundation for future testing, security improvements, and production development.
