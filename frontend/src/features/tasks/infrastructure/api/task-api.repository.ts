@@ -6,7 +6,11 @@ import type {
   UpdateTaskInput,
 } from '../../domain/task-repository.port';
 
+import { isAuthSessionMissingError } from '@supabase/supabase-js';
+
 import { createClient } from '@/features/auth/infrastructure/supabase/client';
+
+import { SessionExpiredError } from '@/features/auth/domain/session-expired.error';
 
 interface ApiResponse<T> {
   success?: boolean;
@@ -38,8 +42,32 @@ export class TaskApiRepository implements TaskRepository {
       error,
     } = await this.supabase.auth.getSession();
 
-    if (error || !session) {
-      throw new Error('Please sign in again.');
+    if (error) {
+      const invalidSessionCodes = [
+        'bad_jwt',
+        'session_not_found',
+        'session_expired',
+        'refresh_token_not_found',
+        'refresh_token_already_used',
+        'user_not_found',
+      ];
+
+      if (
+        isAuthSessionMissingError(error) ||
+        error.status === 401 ||
+        error.status === 403 ||
+        invalidSessionCodes.includes(error.code ?? '')
+      ) {
+        throw new SessionExpiredError();
+      }
+
+      throw new Error(
+        'Unable to verify your session. Please try again.',
+      );
+    }
+
+    if (!session) {
+      throw new SessionExpiredError();
     }
 
     let response: Response;
@@ -68,6 +96,16 @@ export class TaskApiRepository implements TaskRepository {
       );
     }
 
+    if (response.status === 401) {
+      throw new SessionExpiredError();
+    }
+
+    if (response.status >= 500) {
+      throw new Error(
+        'The server is temporarily unavailable. Please try again.',
+      );
+    }
+
     let result: ApiResponse<T>;
 
     try {
@@ -79,18 +117,6 @@ export class TaskApiRepository implements TaskRepository {
     }
 
     if (!response.ok || result.success !== true) {
-      if (response.status === 401) {
-        throw new Error(
-          'Your session is invalid or expired. Please sign in again.',
-        );
-      }
-
-      if (response.status >= 500) {
-        throw new Error(
-          'The server is temporarily unavailable. Please try again.',
-        );
-      }
-
       const details = result.error?.details;
 
       if (details && details.length > 0) {
