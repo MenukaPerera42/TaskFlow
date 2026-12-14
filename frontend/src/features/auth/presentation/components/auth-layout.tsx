@@ -59,7 +59,7 @@ export function AuthLayout({
           />
 
           {/* Illustration */}
-          <div className="relative aspect-square w-full max-w-[530px] max-h-[calc(100dvh-4rem)]">
+          <div className="relative aspect-square w-full max-w-[470px] max-h-[calc(100dvh-4rem)]">
             <Image
               src="/login_page.jpg"
               alt="Task management illustration"

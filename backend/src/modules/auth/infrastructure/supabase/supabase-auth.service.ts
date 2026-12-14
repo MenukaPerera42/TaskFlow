@@ -8,6 +8,7 @@ import { ConfigService } from '@nestjs/config';
 
 import {
   createClient,
+  isAuthSessionMissingError,
   type SupabaseClient,
 } from '@supabase/supabase-js';
 
@@ -50,7 +51,7 @@ export class SupabaseAuthService implements TokenVerifier {
 
     if (error) {
       this.logger.warn(
-        `Authentication verification failed: status=${error.status ?? 'unknown'}, code=${error.code ?? 'unknown'}`,
+        `Authentication verification failed: name=${error.name}, status=${error.status ?? 'unknown'}, code=${error.code ?? 'unknown'}`,
       );
 
       const invalidTokenCodes = [
@@ -61,6 +62,7 @@ export class SupabaseAuthService implements TokenVerifier {
       ];
 
       if (
+        isAuthSessionMissingError(error) ||
         error.status === 401 ||
         error.status === 403 ||
         invalidTokenCodes.includes(error.code ?? '')
