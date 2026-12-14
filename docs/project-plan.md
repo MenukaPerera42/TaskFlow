@@ -1,381 +1,414 @@
+
 # TaskFlow – Project Plan
 
 ## 1. Project Overview
 
-| Item | Details |
+| Property | Details |
 |---|---|
 | Project Name | TaskFlow |
-| Organization | KangaroTech |
-| Project Type | Personal To-Do Management Application |
+| Organization | Kangaro Tech |
 | Developer | Menuka Perera |
+| Project Type | Personal Task Management Application |
 | Development Type | Individual |
-| Duration | 7 Calendar Days |
+| Planned Duration | 7 Calendar Days |
 | Start Date | December 7, 2026 |
-| Submission Deadline | December 13, 2026 |
+| Original Submission Deadline | December 13, 2026 |
 | Architecture | Clean Architecture |
-| Demonstration | Live Demonstration |
+| Delivery Method | GitHub Repository and Live Demonstration |
+| Progress Review Date | December 14, 2026 |
 
-TaskFlow is a full-stack web application that allows users to manage their daily tasks. Users can create an account, log in, create tasks, view task details, update tasks, and delete tasks.
+TaskFlow is a full-stack personal task management application that allows users to organize daily activities, manage priorities, and track task completion.
 
-I plan to develop this application using Clean Architecture and the mandatory technologies mentioned in the assignment.
+This document records the original development plan and the current implementation progress.
+
+The original assignment deadline has not been changed in this document.
 
 ## 2. Project Objectives
 
-My main objectives for this project are:
-
-- Develop a complete and functional task management application.
-- Implement secure user authentication.
-- Allow users to manage their own personal tasks.
-- Implement all required CRUD operations.
-- Apply Clean Architecture to both frontend and backend.
-- Develop a clean and responsive user interface.
-- Maintain readable and maintainable code.
-- Follow professional Git and GitHub practices.
-- Test important application functionalities.
-- Complete the project within the given deadline.
+- Develop a functional full-stack application.
+- Implement managed user authentication.
+- Support personal task CRUD operations.
+- Protect task ownership.
+- Apply Clean Architecture principles.
+- Develop a responsive user interface.
+- Maintain professional version control practices.
+- Perform application testing.
+- Prepare technical documentation.
+- Demonstrate the completed application.
 
 ## 3. Technology Stack
 
 | Technology | Purpose |
 |---|---|
 | Next.js | Frontend development |
-| NestJS | Backend development and REST API |
-| Supabase | Hosted PostgreSQL database |
-| Prisma ORM | Database access and management |
-| TypeScript | Type-safe application development |
+| React | User interface |
+| Tailwind CSS | Application styling |
+| NestJS | Backend REST API |
+| TypeScript | Application development |
+| Supabase Auth | Authentication |
+| Supabase PostgreSQL | Persistent data storage |
+| Prisma ORM | Database operations |
+| Vitest | Automated backend testing |
+| ESLint | Frontend linting |
+| Oxlint | Backend linting |
 | Git | Version control |
-| GitHub | Source code management |
+| GitHub | Repository and pull request management |
 | VS Code | Development environment |
 
-Additional libraries and development tools will be selected based on the project requirements.
+## 4. Development Methodology
 
-## 4. Project Management Methodology
+The project follows a feature-driven development approach supported by incremental implementation and Git-based version control.
 
-I plan to follow a Kanban-based and feature-driven development approach.
+The original project plan proposed Kanban-based task management.
 
-This approach will help me divide the project into smaller tasks, manage priorities, track development progress, and complete the project within the available time.
-
-I plan to use GitHub Projects and GitHub Issues for task management.
-
-The project board will contain the following statuses:
+Typical task stages are:
 
 - To Do
 - In Progress
 - In Review
 - Done
 
-Each development feature will be managed using a separate GitHub issue or a group of related issues.
+Features are implemented, tested, committed, and integrated through separate Git branches and pull requests.
+
+GitHub Projects and issue tracking were included in the original planning approach. Complete board and issue status verification is not included in this report.
 
 ## 5. Project Epics and Task Breakdown
 
 ### EP-01 – Planning and Technical Design
 
-The purpose of this epic is to understand the requirements and complete the technical design before starting implementation.
-
-| Task ID | Task |
-|---|---|
-| PLAN-01 | Complete requirement analysis |
-| PLAN-02 | Prepare project plan and task breakdown |
-| PLAN-03 | Design frontend and backend architecture |
-| PLAN-04 | Design database schema and ER diagram |
-| PLAN-05 | Design API endpoints |
-| PLAN-06 | Plan frontend components and user interface |
-| PLAN-07 | Define Git and development workflow |
+| Task ID | Task | Status |
+|---|---|---|
+| PLAN-01 | Requirement analysis | Completed |
+| PLAN-02 | Project planning | Completed |
+| PLAN-03 | Architecture design | Completed |
+| PLAN-04 | Database schema and ERD | Completed |
+| PLAN-05 | REST API design | Completed |
+| PLAN-06 | Frontend UI planning | Included in architecture |
+| PLAN-07 | Git workflow planning | Completed |
 
 ### EP-02 – Project Setup and Infrastructure
 
-The purpose of this epic is to prepare the development environment and configure the required technologies.
-
-| Task ID | Task |
-|---|---|
-| SETUP-01 | Create GitHub repository |
-| SETUP-02 | Create project board and GitHub issues |
-| SETUP-03 | Initialize Next.js frontend |
-| SETUP-04 | Initialize NestJS backend |
-| SETUP-05 | Create Supabase project |
-| SETUP-06 | Configure Prisma ORM and database connection |
-| SETUP-07 | Configure environment variables and Git ignore rules |
+| Task ID | Task | Status |
+|---|---|---|
+| SETUP-01 | GitHub repository | Completed |
+| SETUP-02 | Project board and GitHub issues | Not independently verified |
+| SETUP-03 | Next.js initialization | Completed |
+| SETUP-04 | NestJS initialization | Completed |
+| SETUP-05 | Supabase project setup | Completed |
+| SETUP-06 | Prisma database integration | Completed |
+| SETUP-07 | Environment configuration | Completed |
 
 ### EP-03 – Authentication and Authorization
 
-The purpose of this epic is to provide secure user access and protect personal task information.
+| Task ID | Task | Status |
+|---|---|---|
+| AUTH-01 | Supabase authentication | Implemented |
+| AUTH-02 | User registration | Implemented |
+| AUTH-03 | User login | Implemented |
+| AUTH-04 | Logout and session management | Implemented |
+| AUTH-05 | Protected routes and APIs | Implemented |
+| AUTH-06 | Task ownership | Implemented |
+| AUTH-07 | Revoked session recovery | Implemented |
+| AUTH-08 | Profile management | Implemented |
+| AUTH-09 | Automatic token refresh verification | Pending dedicated verification |
 
-| Task ID | Task |
-|---|---|
-| AUTH-01 | Configure authentication strategy |
-| AUTH-02 | Implement user registration |
-| AUTH-03 | Implement user login |
-| AUTH-04 | Implement logout and session management |
-| AUTH-05 | Implement protected routes and API authorization |
-| AUTH-06 | Implement task ownership and access control |
+### EP-04 – Backend Task Management
 
-### EP-04 – Task Management Backend
-
-The purpose of this epic is to implement the core task management functionality using Clean Architecture.
-
-| Task ID | Task |
-|---|---|
-| TASK-01 | Implement task domain entity and business rules |
-| TASK-02 | Define repository interfaces |
-| TASK-03 | Implement task application use cases |
-| TASK-04 | Implement Prisma repository adapters |
-| TASK-05 | Implement task creation and retrieval APIs |
-| TASK-06 | Implement task update and deletion APIs |
-| TASK-07 | Implement input validation and error handling |
+| Task ID | Task | Status |
+|---|---|---|
+| TASK-01 | Task domain models | Completed |
+| TASK-02 | Repository contracts | Completed |
+| TASK-03 | Application use cases | Completed |
+| TASK-04 | Prisma repository | Completed |
+| TASK-05 | Create and retrieve APIs | Completed |
+| TASK-06 | Update and delete APIs | Completed |
+| TASK-07 | Validation and error handling | Completed |
 
 ### EP-05 – Frontend Development
 
-The purpose of this epic is to develop a clean, responsive, and user-friendly interface.
-
-| Task ID | Task |
-|---|---|
-| UI-01 | Configure frontend Clean Architecture structure |
-| UI-02 | Create reusable UI components |
-| UI-03 | Develop login and registration pages |
-| UI-04 | Develop dashboard and task list |
-| UI-05 | Develop task creation and editing forms |
-| UI-06 | Develop task details and deletion controls |
-| UI-07 | Implement responsive layouts |
-| UI-08 | Implement loading, empty, and error states |
+| Task ID | Task | Status |
+|---|---|---|
+| UI-01 | Feature-based architecture | Completed |
+| UI-02 | Reusable UI components | Completed |
+| UI-03 | Authentication pages | Completed |
+| UI-04 | Personal dashboard | Completed |
+| UI-05 | Task forms | Completed |
+| UI-06 | Task details and deletion | Completed |
+| UI-07 | Responsive layouts | Implemented |
+| UI-08 | Loading and error states | Completed |
+| UI-09 | Search, filtering and sorting | Completed |
+| UI-10 | Calendar and scheduled tasks | Completed |
+| UI-11 | Dashboard statistics | Completed |
+| UI-12 | Application branding | Implemented |
+| UI-13 | Profile settings | Completed |
 
 ### EP-06 – Application Integration
 
-The purpose of this epic is to connect the frontend, backend, authentication, and database.
-
-| Task ID | Task |
-|---|---|
-| INT-01 | Connect frontend authentication |
-| INT-02 | Integrate task creation and retrieval APIs |
-| INT-03 | Integrate task update and deletion APIs |
-| INT-04 | Integrate task status, priority, and due dates |
-| INT-05 | Implement success and error feedback |
+| Task ID | Task | Status |
+|---|---|---|
+| INT-01 | Frontend authentication integration | Completed |
+| INT-02 | Create and retrieve task integration | Completed |
+| INT-03 | Update and delete task integration | Completed |
+| INT-04 | Status, priority and due dates | Completed |
+| INT-05 | Operation feedback | Completed |
+| INT-06 | Invalid session handling | Implemented |
+| INT-07 | Network failure handling | Implemented |
 
 ### EP-07 – Testing and Quality Assurance
 
-The purpose of this epic is to verify that the application works correctly and securely.
+| Task ID | Task | Status |
+|---|---|---|
+| TEST-01 | Authentication testing | Mostly completed |
+| TEST-02 | Task management testing | Performed |
+| TEST-03 | User isolation testing | Completed |
+| TEST-04 | Validation and error testing | Performed |
+| TEST-05 | Browser and responsive testing | Reported completed |
+| TEST-06 | Authentication bug fixing | Completed |
+| TEST-07 | Build verification | Passed |
+| TEST-08 | Dependency security review | Findings outstanding |
+| TEST-09 | Comprehensive automated testing | Limited coverage |
 
-| Task ID | Task |
-|---|---|
-| TEST-01 | Test authentication functionality |
-| TEST-02 | Test all CRUD operations |
-| TEST-03 | Test user authorization and task ownership |
-| TEST-04 | Test input validation and error handling |
-| TEST-05 | Test responsive user interface |
-| TEST-06 | Fix bugs and verify application stability |
+Detailed verification results are maintained in [Testing Report](testing.md).
 
 ### EP-08 – Documentation and Final Delivery
 
-The purpose of this epic is to complete the required documentation and prepare the application for submission.
+| Task ID | Task | Status |
+|---|---|---|
+| DOC-01 | README documentation | Updated |
+| DOC-02 | Architecture documentation | Updated |
+| DOC-03 | API documentation | Updated |
+| DOC-04 | Database documentation | Updated in finalization |
+| DOC-05 | Testing report | Prepared for finalization |
+| DOC-06 | Environment example review | Completed |
+| DOC-07 | Final release | Pending |
+| DOC-08 | Live demonstration | Pending confirmation |
+| DOC-09 | Final submission | Pending confirmation |
 
-| Task ID | Task |
-|---|---|
-| DOC-01 | Complete README documentation |
-| DOC-02 | Review architecture diagram and database ER diagram |
-| DOC-03 | Review environment configuration examples |
-| DOC-04 | Review Git history, pull requests, and secret protection |
-| DOC-05 | Prepare live application demonstration |
-| DOC-06 | Complete final submission |
+## 6. Original Requirement Prioritization
 
-## 6. Task Dependencies
+The original project plan used MoSCoW prioritization.
 
-I plan to follow the development sequence below:
+### Must Have
 
-1. Requirement analysis
-2. Project planning
-3. Clean Architecture design
-4. Database design
-5. API design
-6. Frontend component and UI design
-7. Git workflow planning
-8. Project setup
-9. Authentication and authorization
-10. Backend and frontend development
-11. Application integration
-12. Final testing and debugging
-13. Final documentation
-14. Live demonstration and submission
+- User registration, login, and logout.
+- Authentication and authorization.
+- Personal task ownership.
+- Task CRUD operations.
+- Task status and priority management.
+- Task due dates.
+- Responsive dashboard.
+- Input validation.
+- Error handling.
+- Clean Architecture.
+- Database integration.
+- Basic testing.
+- Technical documentation.
 
-I will complete the initial planning and design before starting application implementation.
+### Should Have
 
-Testing, documentation, and version control will also be maintained throughout the development process.
+- Task deletion confirmation.
+- Reusable UI components.
+- Dashboard statistics.
+- Clear operation feedback.
 
-## 7. Requirement Prioritization
+### Could Have
 
-I plan to use the MoSCoW prioritization method to manage project requirements.
+- Task searching.
+- Task filtering.
+- Task sorting.
+- Dark mode.
 
-### 7.1 Must Have
+### Additional Implemented Features
 
-- User registration and login
-- User logout
-- Authentication and authorization
-- Personal task ownership
-- Task creation
-- Task retrieval
-- Task updating
-- Task deletion
-- Task status management
-- Task priority management
-- Task due dates
-- Responsive dashboard
-- Input validation
-- Error handling
-- Loading and empty states
-- Clean Architecture
-- Database integration
-- Basic testing
-- Project documentation
+The final implementation extends the original mandatory scope with:
 
-### 7.2 Should Have
+- Task search, filtering, and sorting.
+- Interactive calendar.
+- Date-based scheduled tasks.
+- Overdue task reminders.
+- Overall completion progress.
+- Profile display name management.
+- Password change functionality.
+- Improved invalid session recovery.
+- Application branding.
 
-- Task deletion confirmation
-- Reusable UI components
-- Simple dashboard statistics
-- Clear operation feedback
+The calendar is an internal task calendar rather than integration with an external calendar service.
 
-### 7.3 Could Have
+Dark mode is not included.
 
-- Task searching
-- Task filtering
-- Task sorting
-- Dark mode
+### Out of Scope
 
-These features will only be considered after completing all mandatory requirements.
+- Team collaboration.
+- Administrative dashboard.
+- Email notifications.
+- Real-time chat.
+- File attachments.
+- Recurring tasks.
+- External calendar synchronization.
+- AI-powered functionality.
+- Microservices.
+- Production deployment.
 
-### 7.4 Won't Have
-
-- Team collaboration
-- Administrative dashboard
-- Email notifications
-- Real-time chat
-- File attachments
-- Calendar integration
-- AI-powered features
-- Microservices architecture
-- Online production deployment
-
-These features are outside the initial project scope.
-
-## 8. Development Timeline
-
-The development timeline is based on the seven-day schedule provided in the assignment.
+## 7. Original Development Timeline
 
 | Day | Date | Planned Activities |
 |---|---|---|
-| Day 01 | Dec 7 | Requirement analysis, planning, architecture and database design |
-| Day 02 | Dec 8 | Complete remaining technical design, project setup, database integration and initial implementation |
-| Day 03 | Dec 9 | Authentication and core backend development |
-| Day 04 | Dec 10 | Complete core backend and frontend development |
-| Day 05 | Dec 11 | Complete CRUD operations and application integration |
+| Day 01 | Dec 7 | Requirements, planning, architecture and database design |
+| Day 02 | Dec 8 | Remaining technical design and project setup |
+| Day 03 | Dec 9 | Authentication and backend development |
+| Day 04 | Dec 10 | Backend and frontend implementation |
+| Day 05 | Dec 11 | CRUD operations and integration |
 | Day 06 | Dec 12 | Testing, debugging and documentation |
-| Day 07 | Dec 13 | Final improvements, live demonstration and submission |
+| Day 07 | Dec 13 | Final improvements, demonstration and submission |
 
-I will monitor my progress regularly and prioritize mandatory requirements to complete the project within the deadline.
+This table represents the original plan, not a verified daily work log.
 
-## 9. Risk Assessment and Mitigation
+## 8. Finalization Status
 
-| Risk | Severity | Mitigation |
+Final testing and documentation activities continued on December 14, 2026.
+
+Activities included:
+
+- Authentication bug fixing.
+- Revoked session recovery improvements.
+- Frontend and backend build verification.
+- Application testing.
+- Dependency security audits.
+- Browser and responsive testing.
+- Technical documentation updates.
+- Release preparation.
+
+The original submission deadline remains December 13, 2026.
+
+An approved deadline extension has not been established in this report.
+
+## 9. Risk Assessment
+
+| Risk | Severity | Mitigation or Current Status |
 |---|---|---|
-| Limited development time | High | Prioritize mandatory requirements and follow the development plan |
-| Unauthorized task access | High | Implement authentication and backend ownership checks |
-| Exposed credentials | High | Use environment variables and proper Git ignore rules |
-| Complex architecture | High | Apply Clean Architecture without unnecessary complexity |
-| Database connection issues | Medium | Verify the database connection during project setup |
-| Limited experience with technologies | Medium | Study relevant documentation and request technical guidance |
-| Frontend and backend integration issues | Medium | Define API specifications before implementation |
-| Application bugs | Medium | Perform regular testing and debugging |
-| Unassigned mentor | Medium | Request technical guidance from available team members |
-| Unnecessary additional features | Medium | Follow the defined project scope |
+| Limited development time | High | Prioritize mandatory requirements |
+| Unauthorized task access | High | Backend ownership verification |
+| Credential exposure | High | Environment files and secret management |
+| Excessive architectural complexity | Medium | Modular monolith and feature-based structure |
+| Database connection failures | Medium | Prisma connectivity verification |
+| Authentication session failures | High | Improved invalid session handling |
+| Dependency vulnerabilities | High | Document findings and review compatible remediation |
+| Limited automated testing | Medium | Manual testing and future automated coverage |
+| Additional feature scope | Medium | Avoid further nonessential development |
+| Production deployment risks | High | Limit current delivery to local execution |
 
-## 10. Git and Development Workflow
+## 10. Git Workflow
 
-I plan to use a feature-based development workflow.
+The project uses feature-based branching.
 
-The proposed branch structure includes:
+| Branch | Purpose |
+|---|---|
+| main | Stable release |
+| develop | Development integration |
+| feat/* | Feature development |
+| fix/* | Bug fixes |
+| docs/* | Documentation updates |
+| test/* | Testing changes, when required |
 
-- main – Stable application version
-- develop – Development integration branch
-- feat/* – Feature development branches
-- fix/* – Bug-fixing branches
-- docs/* – Documentation branches
-- test/* – Testing branches
+The development workflow consists of implementation, local verification, commits, feature branch pushes, pull requests, review, and integration.
 
-For each feature, I plan to:
+## 11. Pull Request Progress
 
-1. Create or select a GitHub issue.
-2. Create an appropriate feature branch.
-3. Implement the functionality manually.
-4. Test the implemented functionality.
-5. Create meaningful commits.
-6. Push the branch to GitHub.
-7. Create a pull request.
-8. Review the changes.
-9. Merge the approved changes.
-10. Update the issue status.
+| Pull Request | Purpose | Status |
+|---|---|---|
+| PR #1 | Earlier project development integration | Merged |
+| PR #2 | Earlier project development integration | Merged |
+| PR #3 | Earlier project development integration | Merged |
+| PR #4 | Integration testing improvements | Merged |
+| PR #5 | UI/UX improvements | Merged |
+| PR #6 | Authentication session recovery | Merged |
 
-I will avoid developing the entire project in a single commit or pushing all changes directly to the main branch.
+The latest confirmed implementation merge is:
 
-## 11. Definition of Done
+- Merge commit: f6cd1ec
+- Feature commit: dc2532d
 
-A development task will be considered complete when the relevant conditions below are satisfied:
+Final documentation is prepared on the docs/final-documentation branch.
 
-- The functionality meets its requirements.
-- The acceptance criteria are satisfied.
-- The implementation follows Clean Architecture principles.
-- The code is manually developed and understood.
-- Input validation and error handling are implemented where necessary.
-- The functionality has been tested.
-- No sensitive credentials are exposed.
-- The changes have been reviewed.
-- Meaningful Git commits have been created.
-- The relevant pull request has been reviewed and merged.
-- Relevant documentation has been updated.
-- The GitHub issue status has been updated.
+The final release to main remains pending.
 
-## 12. Project Deliverables
+## 12. Definition of Done
 
-The final project will include the following deliverables:
+A task is considered complete when:
 
-1. Complete GitHub repository with source code and meaningful commit history.
-2. Comprehensive README documentation with setup instructions.
-3. Application architecture diagram.
-4. Database ER diagram or equivalent database documentation.
-5. Fully functional TaskFlow application.
-6. Environment configuration examples without actual credentials.
-7. Live demonstration of the completed application.
+- The relevant requirement is implemented.
+- Expected behavior is verified.
+- Validation and error handling are included where required.
+- Changes are reviewed.
+- Source code is understandable and maintainable.
+- Sensitive credentials are protected.
+- Relevant documentation is updated.
+- Changes are committed and integrated appropriately.
 
-## 13. Development Constraints
+Implementation completion does not automatically mean that every possible test has passed.
 
-The following constraints must be followed throughout the development process:
+## 13. Project Deliverables
 
-- The project must be completed individually.
-- The application must use the mandatory technologies.
-- Clean Architecture must be applied to both frontend and backend.
-- Application source code must be developed manually.
-- AI tools may only be used for learning and planning.
-- Sensitive information must not be committed to GitHub.
-- Professional Git and GitHub practices must be maintained.
-- The application must be executable locally.
-- The project must be completed by December 13, 2026.
+| Deliverable | Status |
+|---|---|
+| GitHub repository | Available |
+| Frontend application | Implemented |
+| Backend application | Implemented |
+| Supabase database | Configured |
+| README documentation | Updated |
+| Architecture documentation | Updated |
+| Database ERD | Available |
+| API documentation | Updated |
+| Environment examples | Available |
+| Testing report | Prepared for finalization |
+| Stable main release | Pending |
+| Live demonstration | Pending confirmation |
+| Submission | Pending confirmation |
 
-## 14. Success Criteria
+## 14. Development Constraints
 
-The project will be considered successful when:
+- Individual development assignment.
+- Required frontend and backend frameworks.
+- Supabase PostgreSQL and Prisma ORM.
+- Clean Architecture principles.
+- Manual application source code development.
+- AI assistance restricted to learning and planning.
+- Protection of sensitive credentials.
+- Professional Git and GitHub workflow.
+- Local application execution.
+- Live demonstration.
 
-- Users can register and log in securely.
-- Users can manage their own tasks.
-- Unauthorized access to other users' tasks is prevented.
-- All required CRUD operations work correctly.
-- Task status, priority, and due dates are managed correctly.
-- The user interface is responsive and user-friendly.
-- The application follows Clean Architecture principles.
-- Important functionalities have been tested.
-- All required deliverables are completed.
-- I can explain the architecture and technical decisions during the final demonstration.
+## 15. Remaining Work
 
-## 15. Conclusion
+- Complete outstanding session lifecycle verification.
+- Confirm any remaining individual test results.
+- Review final documentation against implementation.
+- Verify root page and favicon.
+- Verify clean installation instructions.
+- Review known dependency security findings.
+- Confirm credential history protection and any necessary rotations.
+- Complete final build verification.
+- Integrate documentation changes.
+- Prepare the stable release.
+- Complete demonstration and submission.
 
-This project plan provides a structured approach for developing the TaskFlow application.
+## 16. Success Criteria
 
-I will follow the planned development stages, prioritize mandatory requirements, maintain code quality, and apply professional software engineering practices throughout the project.
+The project should demonstrate:
 
-My goal is to complete a secure, functional, maintainable, and user-friendly application within the given deadline.
+- Working authentication.
+- Personal task management.
+- Protected task ownership.
+- Reliable CRUD operations.
+- Responsive application design.
+- Clear architectural separation.
+- Documented installation and configuration.
+- Meaningful Git history.
+- Appropriate testing evidence.
+- Understanding of technical decisions and limitations.
+
+## 17. Conclusion
+
+TaskFlow implements the core requirements of the personal task management assignment together with additional usability features.
+
+The remaining activities focus on final verification, documentation, security review, release preparation, and demonstration.
