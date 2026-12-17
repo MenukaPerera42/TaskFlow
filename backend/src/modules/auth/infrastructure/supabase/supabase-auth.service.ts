@@ -75,7 +75,7 @@ export class SupabaseAuthService implements TokenVerifier {
       );
     }
 
-    if (!data.user) {
+    if (!data.user?.email_confirmed_at) {
       return null;
     }
 

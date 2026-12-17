@@ -147,6 +147,18 @@ export class TaskApiRepository implements TaskRepository {
     return this.request<Task[]>('/tasks');
   }
 
+  async findTrash(): Promise<Task[]> {
+    return this.request<Task[]>('/tasks/trash');
+  }
+
+  async restore(id: string): Promise<void> {
+    await this.request<null>(`/tasks/${encodeURIComponent(id)}/restore`, 'PATCH');
+  }
+
+  async permanentlyDelete(id: string): Promise<void> {
+    await this.request<null>(`/tasks/${encodeURIComponent(id)}/permanent`, 'DELETE');
+  }
+
   async findById(id: string): Promise<Task> {
     return this.request<Task>(
       `/tasks/${encodeURIComponent(id)}`,

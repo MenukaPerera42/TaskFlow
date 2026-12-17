@@ -108,7 +108,7 @@ Example authentication input:
 
 Supabase Auth manages account creation and password storage.
 
-The local testing environment uses disabled email confirmation.
+The earlier local testing environment used disabled email confirmation. Current verification requires it to be enabled.
 
 This configuration should be reviewed before production deployment.
 
@@ -1031,3 +1031,14 @@ The TaskFlow REST API provides authenticated task management operations with str
 The backend separates HTTP handling, application logic, domain concepts, and infrastructure implementations through Clean Architecture principles.
 
 The current implementation supports the core functional requirements and provides a foundation for future security, testing, and scalability improvements.
+
+### Task trash endpoints
+
+All endpoints require the existing bearer token and return 404 for tasks that do not belong to the authenticated user or are in the wrong deletion state.
+
+- `GET /api/tasks/trash` lists the user's deleted tasks.
+- `DELETE /api/tasks/:id` moves an active task to Trash.
+- `PATCH /api/tasks/:id/restore` restores a deleted task.
+- `DELETE /api/tasks/:id/permanent` permanently deletes a task already in Trash.
+
+The regular task list, detail, and update endpoints exclude deleted tasks.

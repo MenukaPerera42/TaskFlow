@@ -7,6 +7,7 @@ export interface TaskFilterValues {
   search: string;
   status: TaskStatus | 'ALL';
   priority: TaskPriority | 'ALL';
+  date: string;
 }
 
 interface TaskFiltersProps {
@@ -23,7 +24,8 @@ export function TaskFilters({
   const hasFilters =
     filters.search !== '' ||
     filters.status !== 'ALL' ||
-    filters.priority !== 'ALL';
+    filters.priority !== 'ALL' ||
+    filters.date !== '';
 
   const selectClass =
     'h-10 min-w-0 cursor-pointer rounded-lg border border-[#E5E7EB] bg-white px-3 text-sm font-medium text-[#344054] outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100';
@@ -56,6 +58,17 @@ export function TaskFilters({
           }
           className="h-10 w-full rounded-lg border border-[#E5E7EB] bg-[#F8FAFC] pl-10 pr-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
         />
+      </div>
+
+      <div className="relative min-w-[150px]">
+        {!filters.date && <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm text-[#667085]">All dates</span>}
+        <input
+        type="date"
+        aria-label="Filter by due date"
+        value={filters.date}
+        onChange={(event) => onChange({ ...filters, date: event.target.value })}
+        className={`${selectClass} w-full ${!filters.date ? 'text-transparent' : ''}`}
+      />
       </div>
 
       <select
@@ -110,7 +123,7 @@ export function TaskFilters({
           onClick={onReset}
           className="h-10 rounded-lg px-3 text-sm font-medium text-blue-600 hover:bg-blue-50"
         >
-          Reset
+          Clear filters
         </button>
       )}
     </div>

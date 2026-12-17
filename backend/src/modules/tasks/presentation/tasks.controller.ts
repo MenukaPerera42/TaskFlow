@@ -22,6 +22,9 @@ import { CreateTaskUseCase } from '../application/create-task.use-case.js';
 import { GetTasksUseCase } from '../application/get-tasks.use-case.js';
 import { GetTaskUseCase } from '../application/get-task.use-case.js';
 import { UpdateTaskUseCase } from '../application/update-task.use-case.js';
+import { GetDeletedTasksUseCase } from '../application/get-deleted-tasks.use-case.js';
+import { RestoreTaskUseCase } from '../application/restore-task.use-case.js';
+import { PermanentlyDeleteTaskUseCase } from '../application/permanently-delete-task.use-case.js';
 import { DeleteTaskUseCase } from '../application/delete-task.use-case.js';
 
 import { CreateTaskDto } from './dto/create-task.dto.js';
@@ -40,6 +43,9 @@ export class TasksController {
     private readonly getTaskUseCase: GetTaskUseCase,
     private readonly updateTaskUseCase: UpdateTaskUseCase,
     private readonly deleteTaskUseCase: DeleteTaskUseCase,
+    private readonly getDeletedTasksUseCase: GetDeletedTasksUseCase,
+    private readonly restoreTaskUseCase: RestoreTaskUseCase,
+    private readonly permanentlyDeleteTaskUseCase: PermanentlyDeleteTaskUseCase,
   ) {}
 
   @Post()
@@ -77,6 +83,27 @@ export class TasksController {
       message: 'Tasks retrieved successfully',
       data: tasks,
     };
+  }
+
+  @Get('trash')
+  async findTrash(@Req() request: AuthenticatedRequest) {
+    return { success: true, message: 'Trash retrieved successfully', data: await this.getDeletedTasksUseCase.execute(request.user.id) };
+  }
+
+  @Patch(':id/restore')
+  async restore(@Param('id', new ParseUUIDPipe()) id: string, @Req() request: AuthenticatedRequest) {
+    if (!await this.restoreTaskUseCase.execute(id, request.user.id)) {
+      throw new NotFoundException('Task not found');
+    }
+    return { success: true, message: 'Task restored successfully', data: null };
+  }
+
+  @Delete(':id/permanent')
+  async permanentlyDelete(@Param('id', new ParseUUIDPipe()) id: string, @Req() request: AuthenticatedRequest) {
+    if (!await this.permanentlyDeleteTaskUseCase.execute(id, request.user.id)) {
+      throw new NotFoundException('Task not found');
+    }
+    return { success: true, message: 'Task permanently deleted', data: null };
   }
 
   @Get(':id')
@@ -161,7 +188,7 @@ export class TasksController {
 
     return {
       success: true,
-      message: 'Task deleted successfully',
+      message: 'Task moved to Trash',
       data: null,
     };
   }

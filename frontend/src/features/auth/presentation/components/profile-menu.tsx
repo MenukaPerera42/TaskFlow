@@ -14,6 +14,7 @@ import {
 } from '../../application/profile.use-cases';
 
 import { SupabaseProfileRepository } from '../../infrastructure/supabase/profile.repository';
+import { nameInitials } from '../../domain/name-initials';
 
 interface ProfileMenuProps {
   displayName: string;
@@ -53,8 +54,7 @@ export function ProfileMenu({
 
   const loading = saving !== null;
 
-  const initial =
-    name.charAt(0).toUpperCase() || 'U';
+  const initial = nameInitials(name);
 
   function clearPasswords() {
     setCurrentPassword('');

@@ -1,9 +1,10 @@
-import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import Image from 'next/image';
 
 import { createClient } from '../../features/auth/infrastructure/supabase/server';
+import { authDestination } from '../../features/auth/domain/verification-policy';
+import { profileDisplayName } from '../../features/auth/domain/profile-display-name';
 
 import { LogoutButton } from '../../features/auth/presentation/components/logout-button';
 
@@ -25,26 +26,13 @@ async function DashboardContent() {
     error,
   } = await supabase.auth.getUser();
 
-  if (error || !user) {
-    redirect('/login');
-  }
+  const destination = authDestination(error ? null : user);
+  if (destination !== '/dashboard') redirect(destination);
+  if (!user) redirect('/login');
 
   const email = user.email ?? '';
 
-  const fallbackName =
-    email.split('@')[0] || 'TaskFlow user';
-
-  const formattedFallbackName =
-    fallbackName.charAt(0).toUpperCase() +
-    fallbackName.slice(1);
-
-  const savedName =
-    user.user_metadata?.display_name;
-
-  const displayName =
-    typeof savedName === 'string' && savedName.trim()
-      ? savedName.trim()
-      : formattedFallbackName;
+  const displayName = profileDisplayName(email, user.user_metadata?.display_name);
 
   return (
     <main className="tf-workspace bg-[#F4F6FA] text-[#101828]">
@@ -86,25 +74,6 @@ async function DashboardContent() {
   );
 }
 
-export default function DashboardPage() {
-  return (
-    <Suspense
-      fallback={
-        <main className="flex min-h-dvh items-center justify-center bg-[#F4F6FA]">
-          <div
-            role="status"
-            className="flex items-center gap-3"
-          >
-            <span className="h-5 w-5 animate-spin rounded-full border-2 border-blue-100 border-t-blue-600" />
-
-            <span className="text-sm text-[#667085]">
-              Loading workspace...
-            </span>
-          </div>
-        </main>
-      }
-    >
-      <DashboardContent />
-    </Suspense>
-  );
+export default async function DashboardPage() {
+  return DashboardContent();
 }
