@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 import type { Task } from '../../domain/task.entity';
 import type { CreateTaskInput } from '../../domain/task-repository.port';
@@ -30,6 +30,7 @@ const defaultFilters: TaskFilterValues = {
   search: '',
   status: 'ALL',
   priority: 'ALL',
+  date: '',
 };
 
 type ActiveModal =
@@ -37,11 +38,13 @@ type ActiveModal =
   | { type: 'edit'; task: Task }
   | { type: 'view'; task: Task }
   | { type: 'delete'; task: Task }
+  | { type: 'permanent'; task: Task }
   | null;
 
 export function TaskDashboard() {
   const {
     tasks,
+    trash,
     isLoading,
     isSubmitting,
     error,
@@ -50,8 +53,12 @@ export function TaskDashboard() {
     createTask,
     updateTask,
     deleteTask,
+    restoreTask,
+    permanentlyDeleteTask,
     clearMessages,
   } = useTasks();
+
+  const [tab, setTab] = useState<'active' | 'completed' | 'trash'>('active');
 
   const [filters, setFilters] =
     useState<TaskFilterValues>(defaultFilters);
@@ -94,10 +101,16 @@ export function TaskDashboard() {
     dismissedMessage !== notificationKey;
 
   // Apply filters before sorting.
-  const filteredTasks = sortTasks(
-    filterTasks(tasks, filters),
-    sortBy,
-  );
+  const tabTasks = useMemo(() =>
+    tab === 'trash' ? trash : tasks.filter((task) =>
+      tab === 'completed'
+        ? task.status === TaskStatus.COMPLETED
+        : task.status !== TaskStatus.COMPLETED,
+    ), [tab, tasks, trash]);
+
+  const filteredTasks = useMemo(() =>
+    sortTasks(filterTasks(tabTasks, filters), sortBy),
+    [tabTasks, filters, sortBy]);
 
   const totalTasks = tasks.length;
 
@@ -217,7 +230,7 @@ export function TaskDashboard() {
 
   async function handleConfirmDelete() {
     if (
-      activeModal?.type !== 'delete' ||
+      (activeModal?.type !== 'delete' && activeModal?.type !== 'permanent') ||
       busy
     ) {
       return;
@@ -225,9 +238,7 @@ export function TaskDashboard() {
 
     resetMessages();
 
-    const success = await deleteTask(
-      activeModal.task.id,
-    );
+    const success = activeModal.type === 'permanent' ? await permanentlyDeleteTask(activeModal.task.id) : await deleteTask(activeModal.task.id);
 
     if (success) {
       setActiveModal(null);
@@ -268,12 +279,6 @@ export function TaskDashboard() {
       status: TaskStatus.IN_PROGRESS,
       dot: 'bg-blue-500',
     },
-    {
-      label: 'Completed',
-      count: completedTasks,
-      status: TaskStatus.COMPLETED,
-      dot: 'bg-emerald-500',
-    },
   ];
 
   return (
@@ -313,21 +318,21 @@ export function TaskDashboard() {
       </div>
 
       {/* Status navigation */}
-      <div className="grid shrink-0 grid-cols-2 gap-2 border-b border-gray-200 pb-3 sm:grid-cols-4">
+      <div className="grid shrink-0 grid-cols-2 gap-2 sm:grid-cols-3">
         {statistics.map((item) => (
           <button
             key={item.label}
             type="button"
             disabled={busy}
-            aria-pressed={filters.status === item.status}
+            aria-pressed={tab === 'active' && filters.status === item.status}
             onClick={() =>
-              setFilters({
+              (setTab('active'), setFilters({
                 ...defaultFilters,
                 status: item.status,
-              })
+              }))
             }
             className={`flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium sm:text-sm ${
-              filters.status === item.status
+              tab === 'active' && filters.status === item.status
                 ? 'bg-blue-50 text-blue-700'
                 : 'text-[#667085] hover:bg-white'
             }`}
@@ -496,7 +501,7 @@ export function TaskDashboard() {
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="text-xl font-semibold tracking-tight">
-                  My tasks
+                  {tab === 'active' ? 'My tasks' : tab === 'completed' ? 'Completed tasks' : 'Trash'}
                 </h2>
 
                 <p className="mt-1 text-xs text-[#667085]">
@@ -507,12 +512,28 @@ export function TaskDashboard() {
               <span className="text-xs text-[#667085]">
                 {isLoading
                   ? 'Loading...'
-                  : `${filteredTasks.length} of ${totalTasks} tasks`}
+                  : `${filteredTasks.length} of ${tabTasks.length} tasks`}
               </span>
             </div>
 
+            <div className="tf-list-tabs mt-3" role="tablist" aria-label="Task lists">
+        {(['active', 'completed', 'trash'] as const).map((item) => (
+          <button
+            key={item}
+            type="button"
+            role="tab"
+            aria-selected={tab === item}
+            onClick={() => { setTab(item); setFilters(defaultFilters); }}
+            className="tf-list-tab flex items-center justify-between gap-2 text-sm font-medium text-[#667085] hover:bg-blue-50"
+          >
+            <span className="truncate">{item === 'active' ? 'Active' : item === 'completed' ? 'Completed' : 'Trash'}</span>
+            <span className="tabular-nums">{item === 'active' ? totalTasks - completedTasks : item === 'completed' ? completedTasks : trash.length}</span>
+          </button>
+        ))}
+            </div>
+
             {/* Search, filters and sorting */}
-            {!isLoading && tasks.length > 0 && (
+            {!isLoading && tabTasks.length > 0 && (
               <div className="mt-3 flex flex-col gap-2 xl:flex-row xl:items-start">
 
                 {/* Search and filters */}
@@ -608,23 +629,23 @@ export function TaskDashboard() {
                   Loading tasks...
                 </p>
               </div>
-            ) : tasks.length === 0 ? (
+            ) : tabTasks.length === 0 ? (
 
               /* Empty state */
               <div className="rounded-xl border border-dashed border-gray-200 bg-[#F8FAFC] p-8 text-center">
                 <h3 className="font-semibold">
                   {error
                     ? 'Unable to load tasks'
-                    : 'No tasks yet'}
+                    : tab === 'trash' ? 'Trash is empty' : tab === 'completed' ? 'No completed tasks' : 'No tasks yet'}
                 </h3>
 
                 <p className="mt-2 text-sm text-[#667085]">
                   {error
                     ? 'Try refreshing your task list.'
-                    : 'Create your first task to get started.'}
+                    : tab === 'trash' ? 'Deleted tasks appear here.' : tab === 'completed' ? 'Completed tasks appear here.' : 'Create your first task to get started.'}
                 </p>
 
-                <button
+                {(tab === 'active' || error) && <button
                   type="button"
                   disabled={busy}
                   onClick={() => {
@@ -637,7 +658,7 @@ export function TaskDashboard() {
                   className="tf-button mt-4"
                 >
                   {error ? 'Try again' : '+ New task'}
-                </button>
+                </button>}
               </div>
             ) : filteredTasks.length === 0 ? (
 
@@ -662,7 +683,9 @@ export function TaskDashboard() {
             ) : (
 
               /* Filtered and sorted task cards */
-              filteredTasks.map((task) => (
+              filteredTasks.map((task) => tab === 'trash' ? (
+                <div key={task.id} className="rounded-xl border border-gray-200 bg-white p-4"><p className="font-semibold">{task.title}</p><p className="mt-1 text-xs text-[#667085]">Deleted {task.deletedAt ? new Date(task.deletedAt).toLocaleDateString() : 'recently'}</p><div className="mt-3 flex gap-2"><button type="button" disabled={busy} onClick={() => void restoreTask(task.id)} className="tf-button-secondary">Restore</button><button type="button" disabled={busy} onClick={() => setActiveModal({ type: 'permanent', task })} className="rounded-lg px-3 py-2 text-sm text-red-600 hover:bg-red-50">Delete permanently</button></div></div>
+              ) : (
                 <TaskCard
                   key={task.id}
                   task={task}
@@ -745,11 +768,11 @@ export function TaskDashboard() {
       )}
 
       {/* Delete confirmation */}
-      {activeModal?.type === 'delete' && (
+      {(activeModal?.type === 'delete' || activeModal?.type === 'permanent') && (
         <TaskModal
           key="delete-task"
           title="Delete task?"
-          description="This action cannot be undone."
+          description={activeModal.type === 'permanent' ? 'This action cannot be undone.' : 'You can restore this task from Trash.'}
           busy={isSubmitting}
           onClose={closeModal}
         >
@@ -770,8 +793,7 @@ export function TaskDashboard() {
               </p>
 
               <p className="mt-1 text-xs leading-5 text-red-700">
-                This task will be permanently removed
-                from your workspace.
+                {activeModal.type === 'permanent' ? 'This task will be permanently removed from your workspace.' : 'This task will move to Trash.'}
               </p>
             </div>
           </div>
@@ -794,7 +816,7 @@ export function TaskDashboard() {
             >
               {isSubmitting
                 ? 'Deleting...'
-                : 'Delete task'}
+                : activeModal.type === 'permanent' ? 'Delete permanently' : 'Move to Trash'}
             </button>
           </div>
         </TaskModal>

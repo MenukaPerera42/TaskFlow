@@ -16,6 +16,10 @@ import { GetTaskUseCase } from './application/get-task.use-case.js';
 import { UpdateTaskUseCase } from './application/update-task.use-case.js';
 import { DeleteTaskUseCase } from './application/delete-task.use-case.js';
 
+import { GetDeletedTasksUseCase } from './application/get-deleted-tasks.use-case.js';
+import { RestoreTaskUseCase } from './application/restore-task.use-case.js';
+import { PermanentlyDeleteTaskUseCase } from './application/permanently-delete-task.use-case.js';
+
 import { TasksController } from './presentation/tasks.controller.js';
 
 @Module({
@@ -25,6 +29,11 @@ import { TasksController } from './presentation/tasks.controller.js';
 
   providers: [
     PrismaTaskRepository,
+    ...[GetDeletedTasksUseCase, RestoreTaskUseCase, PermanentlyDeleteTaskUseCase].map((useCase) => ({
+      provide: useCase,
+      useFactory: (repository: TaskRepository) => new useCase(repository),
+      inject: [TASK_REPOSITORY],
+    })),
 
     {
       provide: TASK_REPOSITORY,

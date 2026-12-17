@@ -29,6 +29,7 @@ export class PrismaTaskRepository implements TaskRepository {
       dueDate: task.dueDate,
       createdAt: task.createdAt,
       updatedAt: task.updatedAt,
+      deletedAt: task.deletedAt,
     };
   }
 
@@ -51,12 +52,21 @@ export class PrismaTaskRepository implements TaskRepository {
     const tasks = await this.prisma.task.findMany({
       where: {
         userId,
+        deletedAt: null,
       },
       orderBy: {
         createdAt: 'desc',
       },
     });
 
+    return tasks.map((task) => this.toDomain(task));
+  }
+
+  async findDeletedByUserId(userId: string): Promise<Task[]> {
+    const tasks = await this.prisma.task.findMany({
+      where: { userId, deletedAt: { not: null } },
+      orderBy: { deletedAt: 'desc' },
+    });
     return tasks.map((task) => this.toDomain(task));
   }
 
@@ -68,6 +78,7 @@ export class PrismaTaskRepository implements TaskRepository {
       where: {
         id,
         userId,
+        deletedAt: null,
       },
     });
 
@@ -83,6 +94,7 @@ export class PrismaTaskRepository implements TaskRepository {
       where: {
         id,
         userId,
+        deletedAt: null,
       },
       data: {
         ...(input.title !== undefined && {
@@ -107,13 +119,25 @@ export class PrismaTaskRepository implements TaskRepository {
   }
 
   async delete(id: string, userId: string): Promise<boolean> {
-    const result = await this.prisma.task.deleteMany({
-      where: {
-        id,
-        userId,
-      },
+    const result = await this.prisma.task.updateMany({
+      where: { id, userId, deletedAt: null },
+      data: { deletedAt: new Date() },
     });
+    return result.count > 0;
+  }
 
+  async restore(id: string, userId: string): Promise<boolean> {
+    const result = await this.prisma.task.updateMany({
+      where: { id, userId, deletedAt: { not: null } },
+      data: { deletedAt: null },
+    });
+    return result.count > 0;
+  }
+
+  async permanentlyDelete(id: string, userId: string): Promise<boolean> {
+    const result = await this.prisma.task.deleteMany({
+      where: { id, userId, deletedAt: { not: null } },
+    });
     return result.count > 0;
   }
 }

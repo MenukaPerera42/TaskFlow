@@ -952,7 +952,7 @@ Each application has its own dependencies, configuration, and execution commands
 - Some frontend presentation logic directly integrates infrastructure adapters.
 - Server-side pagination is not implemented.
 - Searching, filtering, and sorting are performed on the frontend.
-- Email confirmation is disabled in the local testing environment.
+- Email confirmation was disabled during the earlier testing report. Current verification requires it to be enabled.
 - Backend dependency security vulnerabilities remain outstanding.
 - Production deployment and monitoring are not included.
 

@@ -35,6 +35,7 @@ function getErrorMessage(error: unknown): string {
 
 export function useTasks() {
   const [tasks, setTasks] = useState<Task[]>([]);
+  const [trash, setTrash] = useState<Task[]>([]);
 
   const [isLoading, setIsLoading] =
     useState(true);
@@ -59,6 +60,7 @@ export function useTasks() {
       getOne: new GetTaskUseCase(repository),
       update: new UpdateTaskUseCase(repository),
       delete: new DeleteTaskUseCase(repository),
+      repository,
     };
   }, []);
 
@@ -73,6 +75,7 @@ export function useTasks() {
         sessionInvalidRef.current = true;
 
         setTasks([]);
+        setTrash([]);
         setSuccessMessage(null);
         setError(error.message);
 
@@ -107,9 +110,11 @@ export function useTasks() {
 
     void useCases.getAll
       .execute()
-      .then((result) => {
+      .then(async (result) => {
+        const deleted = await useCases.repository.findTrash();
         if (active && !sessionInvalidRef.current) {
           setTasks(result);
+          setTrash(deleted);
           setError(null);
         }
       })
@@ -139,10 +144,11 @@ export function useTasks() {
     setError(null);
 
     try {
-      const result = await useCases.getAll.execute();
+      const [result, deleted] = await Promise.all([useCases.getAll.execute(), useCases.repository.findTrash()]);
 
       if (!sessionInvalidRef.current) {
         setTasks(result);
+        setTrash(deleted);
       }
     } catch (error) {
       handleRequestError(error);
@@ -271,12 +277,12 @@ export function useTasks() {
         return false;
       }
 
-      setTasks((previous) =>
-        previous.filter((task) => task.id !== id),
-      );
+      const deleted = tasks.find((task) => task.id === id);
+      setTasks((previous) => previous.filter((task) => task.id !== id));
+      if (deleted) setTrash((previous) => [{ ...deleted, deletedAt: new Date().toISOString() }, ...previous]);
 
       setSuccessMessage(
-        'Task deleted successfully.',
+        'Task moved to Trash.',
       );
 
       return true;
@@ -287,6 +293,30 @@ export function useTasks() {
     } finally {
       setIsSubmitting(false);
     }
+  };
+
+  const restoreTask = async (id: string): Promise<boolean> => {
+    setIsSubmitting(true); setError(null); setSuccessMessage(null);
+    try {
+      await useCases.repository.restore(id);
+      const restored = trash.find((task) => task.id === id);
+      setTrash((previous) => previous.filter((task) => task.id !== id));
+      if (restored) setTasks((previous) => [{ ...restored, deletedAt: null }, ...previous]);
+      setSuccessMessage('Task restored successfully.');
+      return true;
+    } catch (cause) { handleRequestError(cause); return false; }
+    finally { setIsSubmitting(false); }
+  };
+
+  const permanentlyDeleteTask = async (id: string): Promise<boolean> => {
+    setIsSubmitting(true); setError(null); setSuccessMessage(null);
+    try {
+      await useCases.repository.permanentlyDelete(id);
+      setTrash((previous) => previous.filter((task) => task.id !== id));
+      setSuccessMessage('Task permanently deleted.');
+      return true;
+    } catch (cause) { handleRequestError(cause); return false; }
+    finally { setIsSubmitting(false); }
   };
 
   // Clear notifications.
@@ -301,6 +331,7 @@ export function useTasks() {
 
   return {
     tasks,
+    trash,
     isLoading,
     isSubmitting,
     error,
@@ -310,6 +341,8 @@ export function useTasks() {
     getTask,
     updateTask,
     deleteTask,
+    restoreTask,
+    permanentlyDeleteTask,
     clearMessages,
   };
 }

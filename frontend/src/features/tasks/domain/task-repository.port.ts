@@ -23,9 +23,15 @@ export interface TaskRepository {
 
   findAll(): Promise<Task[]>;
 
+  findTrash(): Promise<Task[]>;
+
   findById(id: string): Promise<Task>;
 
   update(id: string, input: UpdateTaskInput): Promise<Task>;
 
   delete(id: string): Promise<void>;
+
+  restore(id: string): Promise<void>;
+
+  permanentlyDelete(id: string): Promise<void>;
 }
