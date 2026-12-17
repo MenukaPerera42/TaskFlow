@@ -1,5 +1,5 @@
 import type { Task } from '../../domain/task.entity';
-import { TaskPriority } from '../../domain/task-priority';
+import type { TaskPriority } from '../../domain/task-priority';
 
 export type TaskSort =
   | 'DUE_DATE_ASC'
@@ -10,9 +10,9 @@ export type TaskSort =
   | 'TITLE_ASC';
 
 const priorityRank: Record<TaskPriority, number> = {
-  [TaskPriority.HIGH]: 3,
-  [TaskPriority.MEDIUM]: 2,
-  [TaskPriority.LOW]: 1,
+  HIGH: 3,
+  MEDIUM: 2,
+  LOW: 1,
 };
 
 function compareDueDates(

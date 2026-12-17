@@ -507,7 +507,7 @@ Actual credentials and authentication tokens must not be included in shared test
 - Load and performance testing have not been performed.
 - Production deployment testing has not been performed.
 - Dependency vulnerabilities remain unresolved.
-- Email confirmation is disabled in the local testing environment.
+- Email confirmation was disabled during the earlier testing report. Current verification requires it to be enabled.
 
 ## 21. Overall Testing Assessment
 
@@ -537,3 +537,13 @@ The available evidence demonstrates working core application functionality and s
 The application supports local development and demonstration.
 
 Outstanding authentication regression tests, automated test coverage, installation verification, credential review, and dependency security findings require further attention before a production release.
+
+## Email verification and filter regression checks (December 17, 2026)
+
+Automated regression coverage includes filter clearing across Active, Completed, and Trash, combined search/status/priority/date filtering, and backend rejection of unverified Supabase users. Browser checks still require a configured Supabase email sender and test accounts.
+
+Manual checks: register with a new address, confirm the inbox message, open the link, and verify dashboard access. Before opening the link, confirm `/dashboard` redirects to `/verify-email` and `/api/tasks` rejects the unverified token. Check an expired link, resend rate limit feedback, and an existing verified account. In Chrome and Safari at mobile, tablet, and desktop widths, check that the tab row stays above both panels, the desktop page does not scroll, task and schedule lists scroll inside their panels, filters stay visible, and clearing combined filters immediately restores the tab list without changing sort order.
+
+## Confirmation-link investigation (December 17, 2026)
+
+The delivered Supabase email used the default `{{ .ConfirmationURL }}` link. That link calls Supabase `/auth/v1/verify` with `type=signup` before redirecting to `/auth/confirm`. The earlier TaskFlow callback required a fresh `token_hash` and therefore rejected the redirect after Supabase consumed the token. The callback now handles a PKCE `code` from that redirect, a direct token-hash link, and an already verified session for a reused link. Verify live delivery after updating the Confirm signup template to the token-hash form documented in the frontend README. Link scanners can consume one-use GET links; if that happens, use a confirmation page with a user-clicked button or an OTP flow rather than treating a scanned token as valid.

@@ -11,4 +11,5 @@ export interface Task {
   dueDate: Date | null;
   createdAt: Date;
   updatedAt: Date;
+  deletedAt: Date | null;
 }

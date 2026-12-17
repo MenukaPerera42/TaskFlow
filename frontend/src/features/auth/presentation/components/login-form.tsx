@@ -95,9 +95,16 @@ export function LoginForm() {
           disabled={loading}
         />
 
+        <div className="text-right">
+          <Link href="/forgot-password" className="auth-link text-sm">Forgot Password?</Link>
+        </div>
+
         {error && (
           <p role="alert" className="auth-error">
             {error}
+            {/email.not.confirmed|email.not.verified/i.test(error) && (
+              <span className="mt-2 block"><Link href="/verify-email" className="auth-link">Resend verification email</Link></span>
+            )}
           </p>
         )}
 

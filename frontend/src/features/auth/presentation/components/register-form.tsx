@@ -1,31 +1,36 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
-import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 
 import { RegisterUseCase } from '../../application/register.use-case';
 import { SupabaseAuthRepository } from '../../infrastructure/supabase/auth.repository';
 import { PasswordInput } from './password-input';
+import { useAuthRequest } from './use-auth-request';
 
 export function RegisterForm() {
-  const router = useRouter();
-
+  const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] =
     useState('');
   const [error, setError] = useState('');
-  const [loading, setLoading] = useState(false);
+  const { loading, remaining, begin, end, applyError } = useAuthRequest();
+  const [sent, setSent] = useState(false);
 
   async function handleSubmit(
     event: FormEvent<HTMLFormElement>,
   ) {
     event.preventDefault();
 
-    if (loading) return;
+    if (loading || remaining) return;
 
     setError('');
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      setError('Enter a valid email address.');
+      return;
+    }
 
     if (password.length < 8) {
       setError(
@@ -39,7 +44,7 @@ export function RegisterForm() {
       return;
     }
 
-    setLoading(true);
+    if (!begin()) return;
 
     try {
       const repository = new SupabaseAuthRepository();
@@ -48,20 +53,16 @@ export function RegisterForm() {
         new RegisterUseCase(repository);
 
       await registerUseCase.execute(
+        fullName,
         email.trim(),
         password,
+        `${window.location.origin}/auth/confirm`,
       );
-
-      router.replace('/dashboard');
-      router.refresh();
+      setSent(true);
     } catch (error) {
-      setError(
-        error instanceof Error
-          ? error.message
-          : 'Registration failed. Please try again.',
-      );
+      setError(applyError(error));
     } finally {
-      setLoading(false);
+      end();
     }
   }
 
@@ -79,11 +80,32 @@ export function RegisterForm() {
         </p>
       </div>
 
-      <form
+      {sent ? (
+        <div role="status" className="mt-6 rounded-xl bg-blue-50 p-4 text-sm text-blue-800">
+          If this address is eligible for registration, check its inbox for a verification link before signing in.
+          <p className="mt-3"><Link href="/verify-email" className="auth-link">Resend verification email</Link></p>
+        </div>
+      ) : <form
         onSubmit={handleSubmit}
         aria-busy={loading}
         className="mt-6 space-y-4"
       >
+        <div>
+          <label htmlFor="fullName" className="auth-label">Full name</label>
+          <input
+            id="fullName"
+            name="fullName"
+            type="text"
+            value={fullName}
+            onChange={(event) => setFullName(event.target.value)}
+            autoComplete="name"
+            maxLength={60}
+            placeholder="Your full name"
+            required
+            disabled={loading}
+            className="tf-input"
+          />
+        </div>
         <div>
           <label htmlFor="email" className="auth-label">
             Email address
@@ -138,10 +160,12 @@ export function RegisterForm() {
             {error}
           </p>
         )}
+        {remaining > 0 && <p role="status" className="text-sm text-[#667085]">Try again in {remaining} seconds, or check your inbox if you already registered.</p>}
+        {error && <Link href="/verify-email" className="auth-link text-sm">Already requested an account? Go to Verify Email</Link>}
 
         <button
           type="submit"
-          disabled={loading}
+          disabled={loading || remaining > 0}
           className="tf-button w-full"
         >
           {loading && (
@@ -155,7 +179,7 @@ export function RegisterForm() {
             ? 'Creating account...'
             : 'Create account'}
         </button>
-      </form>
+      </form>}
 
       <p className="mt-6 text-center text-sm text-[#667085]">
         Already have an account?{' '}

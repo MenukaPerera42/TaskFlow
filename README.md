@@ -503,7 +503,7 @@ npm audit --omit=dev
 
 - The application is configured for local development and demonstration.
 - Production deployment is not included.
-- Email confirmation is disabled in the local development environment.
+- Email confirmation was disabled in the earlier local development environment; it must be enabled for the current verification flow.
 - Automated test coverage is limited.
 - Automatic access-token refresh requires further dedicated verification.
 - Task searching, filtering, and sorting are performed on the frontend.
@@ -568,13 +568,6 @@ Changes are committed to separate branches and integrated through GitHub pull re
 - Advanced task management features
 - Production monitoring and logging
 
-## Author
-
-Menuka Perera
-
-Intern Software Developer
-
-Kangaro Tech - Developer Internship Training Programme
 
 ## Project Purpose
 
